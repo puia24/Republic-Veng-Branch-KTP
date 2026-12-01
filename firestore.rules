@@ -1,0 +1,228 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_.\\-]+$');
+    }
+
+    function isValidAdminDocId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 200 && id.matches('^[a-zA-Z0-9_.@+\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn()
+        && request.auth.token.email.lower() == 'puia4mlbb@gmail.com';
+    }
+
+    function isAuthorizedAdmin() {
+      return isSuperAdmin()
+        || (isSignedIn() && exists(/databases/$(database)/documents/authorized_admins/$(request.auth.token.email.lower())));
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalTimestampLike(data, key) {
+      return !(key in data) || data[key] == null || data[key] is timestamp || data[key] is number || (data[key] is string && data[key].size() <= 100);
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidNotice(data) {
+      return data.keys().hasAll(['title', 'date', 'description'])
+        && data.keys().hasOnly(['title', 'date', 'description', 'photoUrl', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.date is string && data.date.size() <= 100
+        && data.description is string && data.description.size() > 0 && data.description.size() <= 5000
+        && isOptionalString(data, 'photoUrl', 800000)
+        && isOptionalTimestampLike(data, 'createdAt')
+        && isOptionalTimestampLike(data, 'updatedAt');
+    }
+
+    function isValidGroupNews(data) {
+      return data.keys().hasAll(['groupName', 'title', 'date', 'description'])
+        && data.keys().hasOnly(['groupName', 'title', 'date', 'description', 'photoUrl', 'createdAt', 'updatedAt'])
+        && data.groupName is string && data.groupName.size() > 0 && data.groupName.size() <= 100
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.date is string && data.date.size() <= 100
+        && data.description is string && data.description.size() > 0 && data.description.size() <= 5000
+        && isOptionalString(data, 'photoUrl', 800000)
+        && isOptionalTimestampLike(data, 'createdAt')
+        && isOptionalTimestampLike(data, 'updatedAt');
+    }
+
+    function isValidProgram(data) {
+      return data.keys().hasAll(['category', 'date'])
+        && data.keys().hasOnly([
+          'title', 'category', 'date', 'time', 'venue', 'hruaitu', 'tantu',
+          'tawngtairual', 'speakerRole', 'thusawitu', 'thupui',
+          'miHlatePualaTawngtai', 'bibleChhiarRualHruaitu', 'specialItem',
+          'extraChanvos', 'notePawimawh', 'featured', 'sortOrder',
+          'createdAt', 'updatedAt'
+        ])
+        && isOptionalString(data, 'title', 200)
+        && data.category is string && data.category.size() > 0 && data.category.size() <= 50
+        && data.date is string && data.date.size() > 0 && data.date.size() <= 100
+        && isOptionalString(data, 'time', 100)
+        && isOptionalString(data, 'venue', 200)
+        && isOptionalString(data, 'hruaitu', 200)
+        && isOptionalString(data, 'tantu', 200)
+        && isOptionalString(data, 'tawngtairual', 200)
+        && isOptionalString(data, 'speakerRole', 200)
+        && isOptionalString(data, 'thusawitu', 200)
+        && isOptionalString(data, 'thupui', 300)
+        && isOptionalString(data, 'miHlatePualaTawngtai', 200)
+        && isOptionalString(data, 'bibleChhiarRualHruaitu', 200)
+        && isOptionalString(data, 'specialItem', 200)
+        && (!('extraChanvos' in data) || data.extraChanvos == null || (data.extraChanvos is list && data.extraChanvos.size() <= 30) || (data.extraChanvos is string && data.extraChanvos.size() <= 2000))
+        && isOptionalString(data, 'notePawimawh', 2000)
+        && (!('featured' in data) || data.featured == null || data.featured is bool)
+        && (!('sortOrder' in data) || data.sortOrder == null || data.sortOrder is number)
+        && isOptionalTimestampLike(data, 'createdAt')
+        && isOptionalTimestampLike(data, 'updatedAt');
+    }
+
+    function isValidHruaitu(data) {
+      return data.keys().hasAll(['section', 'name', 'role'])
+        && data.keys().hasOnly([
+          'section', 'groupName', 'name', 'role', 'subCommitteeRole',
+          'phone', 'photoUrl', 'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.section is string && data.section.size() > 0 && data.section.size() <= 100
+        && (!('groupName' in data) || (data.groupName is string && data.groupName.size() <= 100))
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.role is string && data.role.size() > 0 && data.role.size() <= 200
+        && (!('subCommitteeRole' in data) || (data.subCommitteeRole is string && data.subCommitteeRole.size() <= 200))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 800000))
+        && (!('sortOrder' in data) || data.sortOrder is number)
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidNunTuihalteTan(data) {
+      return data.keys().hasAll(['name', 'role'])
+        && data.keys().hasOnly([
+          'name', 'role', 'phone', 'note', 'photoUrl', 'sortOrder',
+          'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.role is string && data.role.size() > 0 && data.role.size() <= 200
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 2000))
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 800000))
+        && (!('sortOrder' in data) || data.sortOrder is number)
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidBranchDinhmun(data) {
+      return data.keys().hasAll(['mipa', 'hmeichhia'])
+        && data.keys().hasOnly([
+          'groupName', 'mipa', 'hmeichhia',
+          'boralMipa', 'boralHmeichhia', 'boralZat',
+          'inneiMipa', 'inneiHmeichhia', 'inneiBiakInHawng', 'inneiHmunDang',
+          'sortOrder', 'updatedAt'
+        ])
+        && data.mipa is number && data.mipa >= 0
+        && data.hmeichhia is number && data.hmeichhia >= 0
+        && (!('boralMipa' in data) || (data.boralMipa is number && data.boralMipa >= 0))
+        && (!('boralHmeichhia' in data) || (data.boralHmeichhia is number && data.boralHmeichhia >= 0))
+        && (!('boralZat' in data) || (data.boralZat is number && data.boralZat >= 0))
+        && (!('inneiMipa' in data) || (data.inneiMipa is number && data.inneiMipa >= 0))
+        && (!('inneiHmeichhia' in data) || (data.inneiHmeichhia is number && data.inneiHmeichhia >= 0))
+        && (!('inneiBiakInHawng' in data) || (data.inneiBiakInHawng is number && data.inneiBiakInHawng >= 0))
+        && (!('inneiHmunDang' in data) || (data.inneiHmunDang is number && data.inneiHmunDang >= 0))
+        && (!('groupName' in data) || (data.groupName is string && data.groupName.size() <= 100))
+        && (!('sortOrder' in data) || data.sortOrder is number)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidAuthorizedAdmin(data) {
+      return data.keys().hasAll(['email'])
+        && data.keys().hasOnly(['email', 'label'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('label' in data) || (data.label is string && data.label.size() <= 150));
+    }
+
+    // --- COLLECTIONS ---
+    match /notices/{noticeId} {
+      allow get: if isValidId(noticeId);
+      allow list: if true;
+      allow create: if isValidId(noticeId) && isAuthorizedAdmin() && isValidNotice(incoming());
+      allow update: if isValidId(noticeId) && isAuthorizedAdmin() && isValidNotice(incoming());
+      allow delete: if isValidId(noticeId) && isAuthorizedAdmin();
+    }
+
+    match /group_news/{newsId} {
+      allow get: if isValidId(newsId);
+      allow list: if true;
+      allow create: if isValidId(newsId) && isAuthorizedAdmin() && isValidGroupNews(incoming());
+      allow update: if isValidId(newsId) && isAuthorizedAdmin() && isValidGroupNews(incoming());
+      allow delete: if isValidId(newsId) && isAuthorizedAdmin();
+    }
+
+    match /programs/{programId} {
+      allow get: if isValidId(programId);
+      allow list: if true;
+      allow create: if isValidId(programId) && isAuthorizedAdmin() && isValidProgram(incoming());
+      allow update: if isValidId(programId) && isAuthorizedAdmin() && isValidProgram(incoming());
+      allow delete: if isValidId(programId) && isAuthorizedAdmin();
+    }
+
+    match /hruaitute/{leaderId} {
+      allow get: if isValidId(leaderId);
+      allow list: if true;
+      allow create: if isValidId(leaderId) && isAuthorizedAdmin() && isValidHruaitu(incoming());
+      allow update: if isValidId(leaderId) && isAuthorizedAdmin() && isValidHruaitu(incoming());
+      allow delete: if isValidId(leaderId) && isAuthorizedAdmin();
+    }
+
+    match /nun_tuihalte_tan/{contactId} {
+      allow get: if isValidId(contactId);
+      allow list: if true;
+      allow create: if isValidId(contactId) && isAuthorizedAdmin() && isValidNunTuihalteTan(incoming());
+      allow update: if isValidId(contactId) && isAuthorizedAdmin() && isValidNunTuihalteTan(incoming());
+      allow delete: if isValidId(contactId) && isAuthorizedAdmin();
+    }
+
+    match /group_stats/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create: if isValidId(docId) && isAuthorizedAdmin() && isValidBranchDinhmun(incoming());
+      allow update: if isValidId(docId) && isAuthorizedAdmin() && isValidBranchDinhmun(incoming());
+      allow delete: if isValidId(docId) && isAuthorizedAdmin();
+    }
+
+    match /authorized_admins/{adminId} {
+      allow get: if isValidAdminDocId(adminId)
+        && (isAuthorizedAdmin() || (isSignedIn() && adminId == request.auth.token.email.lower()));
+      allow list: if isAuthorizedAdmin();
+      allow create: if isValidAdminDocId(adminId) && isAuthorizedAdmin() && isValidAuthorizedAdmin(incoming());
+      allow update: if isValidAdminDocId(adminId) && isAuthorizedAdmin() && isValidAuthorizedAdmin(incoming());
+      allow delete: if isValidAdminDocId(adminId)
+        && isAuthorizedAdmin()
+        && existing().email.lower() != 'puia4mlbb@gmail.com';
+    }
+  }
+}

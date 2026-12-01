@@ -49,7 +49,7 @@ import {
 } from '../types/ktp';
 import { PhotoAttachmentField } from '../components/PhotoAttachmentField';
 
-type AdminSection =
+export type AdminSection =
   | 'notices'
   | 'group_news'
   | 'programs'
@@ -58,13 +58,17 @@ type AdminSection =
   | 'group_stats'
   | 'authorized_admins';
 
+interface AdminPanelViewProps {
+  initialTab?: AdminSection;
+}
+
 const ADMIN_TABS: { key: AdminSection; label: string }[] = [
   { key: 'notices', label: 'Branch News' },
   { key: 'group_news', label: 'Group News' },
   { key: 'programs', label: 'Inkhawm Hun Ruat' },
   { key: 'hruaitute', label: 'Hruaitute' },
   { key: 'nun_tuihalte_tan', label: 'Nun Tuihalte Tan' },
-  { key: 'group_stats', label: 'Branch Dinhmun' },
+  { key: 'group_stats', label: 'Member Dinhmun' },
   { key: 'authorized_admins', label: 'Authorized Admins' },
 ];
 
@@ -125,7 +129,7 @@ const PROGRAM_TIME_OPTIONS = [
   '8:00 PM',
 ];
 
-export const AdminPanelView: React.FC = () => {
+export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ initialTab }) => {
   const {
     user,
     authReady,
@@ -138,11 +142,17 @@ export const AdminPanelView: React.FC = () => {
     programs,
     hruaitute,
     nunTuihalteTan,
-    branchDinhmun,
+    groupMemberDinhmun,
     authorizedAdmins,
   } = useKtpData();
 
-  const [activeTab, setActiveTab] = useState<AdminSection>('notices');
+  const [activeTab, setActiveTab] = useState<AdminSection>(initialTab || 'notices');
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
   const [authLoading, setAuthLoading] = useState(false);
   const [showRedirectFallback, setShowRedirectFallback] = useState(false);
   const [authErrorMeta, setAuthErrorMeta] = useState<{
@@ -230,24 +240,52 @@ export const AdminPanelView: React.FC = () => {
   });
   const [showCareForm, setShowCareForm] = useState(false);
 
-  // Branch Dinhmun State
-  const [dinhmunDraft, setDinhmunDraft] = useState({
-    mipa: 0,
-    hmeichhia: 0,
-    boralZat: 0,
-    inneiBiakInHawng: 0,
-    inneiHmunDang: 0,
+  // Per-Group Member Dinhmun State
+  type GroupDraftFields = {
+    mipa: number;
+    hmeichhia: number;
+    boralMipa: number;
+    boralHmeichhia: number;
+    inneiMipa: number;
+    inneiHmeichhia: number;
+    inneiBiakInHawng: number;
+    inneiHmunDang: number;
+  };
+
+  const [groupDinhmunDraft, setGroupDinhmunDraft] = useState<Record<string, GroupDraftFields>>(() => {
+    const initial: Record<string, GroupDraftFields> = {};
+    KTP_GROUPS.forEach((g) => {
+      initial[g] = {
+        mipa: 0,
+        hmeichhia: 0,
+        boralMipa: 0,
+        boralHmeichhia: 0,
+        inneiMipa: 0,
+        inneiHmeichhia: 0,
+        inneiBiakInHawng: 0,
+        inneiHmunDang: 0,
+      };
+    });
+    return initial;
   });
 
   useEffect(() => {
-    setDinhmunDraft({
-      mipa: branchDinhmun.mipa || 0,
-      hmeichhia: branchDinhmun.hmeichhia || 0,
-      boralZat: branchDinhmun.boralZat || 0,
-      inneiBiakInHawng: branchDinhmun.inneiBiakInHawng || 0,
-      inneiHmunDang: branchDinhmun.inneiHmunDang || 0,
+    const nextDraft: Record<string, GroupDraftFields> = {};
+    KTP_GROUPS.forEach((groupName) => {
+      const found = groupMemberDinhmun.find((g) => g.groupName === groupName);
+      nextDraft[groupName] = {
+        mipa: found?.mipa || 0,
+        hmeichhia: found?.hmeichhia || 0,
+        boralMipa: found?.boralMipa || 0,
+        boralHmeichhia: found?.boralHmeichhia || 0,
+        inneiMipa: found?.inneiMipa || 0,
+        inneiHmeichhia: found?.inneiHmeichhia || 0,
+        inneiBiakInHawng: found?.inneiBiakInHawng || 0,
+        inneiHmunDang: found?.inneiHmunDang || 0,
+      };
     });
-  }, [branchDinhmun]);
+    setGroupDinhmunDraft(nextDraft);
+  }, [groupMemberDinhmun]);
 
   // Authorized Admin Form State
   const [adminEmail, setAdminEmail] = useState('');
@@ -632,23 +670,39 @@ export const AdminPanelView: React.FC = () => {
           sortOrder: cleanSortOrder,
         };
 
-    const writeDocPayload = async (payloadToWrite: Record<string, unknown>) => {
+    const writeDocPayload = async (
+      payloadToWrite: Record<string, unknown>,
+      overwriteOnEdit = false
+    ) => {
       if (editingProgramId) {
-        await updateDoc(doc(db, 'programs', editingProgramId), payloadToWrite);
+        if (overwriteOnEdit) {
+          await setDoc(doc(db, 'programs', editingProgramId), {
+            ...payloadToWrite,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          await updateDoc(doc(db, 'programs', editingProgramId), {
+            ...payloadToWrite,
+            updatedAt: serverTimestamp(),
+          });
+        }
       } else {
-        await addDoc(collection(db, 'programs'), payloadToWrite);
+        await addDoc(collection(db, 'programs'), {
+          ...payloadToWrite,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
       }
     };
 
+    const targetPath = editingProgramId ? `programs/${editingProgramId}` : 'programs';
     setSaving(true);
     try {
-      await writeDocPayload(primaryPayload);
+      await writeDocPayload(primaryPayload, false);
       flashStatus('ok', editingProgramId ? 'Programme updated.' : 'Programme saved.');
       setShowProgramForm(false);
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : String(err);
-      // Fallback for strict existing Android Firestore rules that may disallow unknown keys
-      // (such as `tawngtairual`) or require a non-empty `title`.
       if (errMsg.toLowerCase().includes('permission')) {
         try {
           const fallbackPayload: Record<string, unknown> = {
@@ -664,7 +718,7 @@ export const AdminPanelView: React.FC = () => {
               ? [{ role: 'Tawngtairual', name: tawngtairualText }]
               : [];
           }
-          await writeDocPayload(fallbackPayload);
+          await writeDocPayload(fallbackPayload, Boolean(editingProgramId));
           flashStatus('ok', editingProgramId ? 'Programme updated.' : 'Programme saved.');
           setShowProgramForm(false);
           return;
@@ -672,22 +726,22 @@ export const AdminPanelView: React.FC = () => {
           const info = buildFirestoreErrorInfo(
             fallbackErr,
             editingProgramId ? OperationType.UPDATE : OperationType.CREATE,
-            editingProgramId ? `programs/${editingProgramId}` : 'programs'
+            targetPath
           );
           console.error('Firestore Write Error:', JSON.stringify(info));
           setProgramFormError(`Save failed: ${info.error}`);
-          flashStatus('err', `Permission or save error on programs: ${info.error}`);
+          flashStatus('err', `Permission or save error on ${targetPath}: ${info.error}`);
           return;
         }
       }
       const info = buildFirestoreErrorInfo(
         err,
         editingProgramId ? OperationType.UPDATE : OperationType.CREATE,
-        editingProgramId ? `programs/${editingProgramId}` : 'programs'
+        targetPath
       );
       console.error('Firestore Write Error:', JSON.stringify(info));
       setProgramFormError(`Save failed: ${info.error}`);
-      flashStatus('err', `Save error on programs: ${info.error}`);
+      flashStatus('err', `Save error on ${targetPath}: ${info.error}`);
     } finally {
       setSaving(false);
     }
@@ -823,32 +877,73 @@ export const AdminPanelView: React.FC = () => {
     }
   };
 
-  // --- BRANCH DINHMUN HANDLERS ---
-  const saveBranchDinhmun = async (e: React.FormEvent) => {
+  // --- MEMBER DINHMUN (PER-GROUP) HANDLERS ---
+  const saveMemberDinhmun = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      await setDoc(
-        doc(db, 'group_stats', 'branch_dinhmun'),
-        {
-          mipa: Math.max(0, Math.floor(Number(dinhmunDraft.mipa) || 0)),
-          hmeichhia: Math.max(0, Math.floor(Number(dinhmunDraft.hmeichhia) || 0)),
-          boralZat: Math.max(0, Math.floor(Number(dinhmunDraft.boralZat) || 0)),
-          inneiBiakInHawng: Math.max(
-            0,
-            Math.floor(Number(dinhmunDraft.inneiBiakInHawng) || 0)
-          ),
-          inneiHmunDang: Math.max(0, Math.floor(Number(dinhmunDraft.inneiHmunDang) || 0)),
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
+      await Promise.all(
+        KTP_GROUPS.map((groupName, idx) => {
+          const docId = groupName.toLowerCase().split(' ')[0];
+          const g = groupDinhmunDraft[groupName] || {
+            mipa: 0,
+            hmeichhia: 0,
+            boralMipa: 0,
+            boralHmeichhia: 0,
+            inneiMipa: 0,
+            inneiHmeichhia: 0,
+            inneiBiakInHawng: 0,
+            inneiHmunDang: 0,
+          };
+          return setDoc(
+            doc(db, 'group_stats', docId),
+            {
+              groupName,
+              mipa: Math.max(0, Math.floor(Number(g.mipa) || 0)),
+              hmeichhia: Math.max(0, Math.floor(Number(g.hmeichhia) || 0)),
+              boralMipa: Math.max(0, Math.floor(Number(g.boralMipa) || 0)),
+              boralHmeichhia: Math.max(0, Math.floor(Number(g.boralHmeichhia) || 0)),
+              inneiMipa: Math.max(0, Math.floor(Number(g.inneiMipa) || 0)),
+              inneiHmeichhia: Math.max(0, Math.floor(Number(g.inneiHmeichhia) || 0)),
+              inneiBiakInHawng: Math.max(0, Math.floor(Number(g.inneiBiakInHawng) || 0)),
+              inneiHmunDang: Math.max(0, Math.floor(Number(g.inneiHmunDang) || 0)),
+              sortOrder: idx + 1,
+              updatedAt: serverTimestamp(),
+            },
+            { merge: true }
+          );
+        })
       );
-      flashStatus('ok', 'Branch dinhmun saved.');
+      flashStatus('ok', 'Member Dinhmun & Dashboard stats saved.');
     } catch (err) {
-      reportWriteError(err, OperationType.WRITE, 'group_stats/branch_dinhmun');
+      reportWriteError(err, OperationType.WRITE, 'group_stats');
     } finally {
       setSaving(false);
     }
+  };
+
+  const updateGroupField = (
+    groupName: string,
+    field: keyof GroupDraftFields,
+    value: string
+  ) => {
+    const clean = Math.max(0, Math.floor(Number(value) || 0));
+    setGroupDinhmunDraft((prev) => ({
+      ...prev,
+      [groupName]: {
+        ...(prev[groupName] || {
+          mipa: 0,
+          hmeichhia: 0,
+          boralMipa: 0,
+          boralHmeichhia: 0,
+          inneiMipa: 0,
+          inneiHmeichhia: 0,
+          inneiBiakInHawng: 0,
+          inneiHmunDang: 0,
+        }),
+        [field]: clean,
+      },
+    }));
   };
 
   // --- AUTHORIZED ADMINS HANDLERS ---
@@ -861,7 +956,7 @@ export const AdminPanelView: React.FC = () => {
     }
     setSaving(true);
     try {
-      await addDoc(collection(db, 'authorized_admins'), {
+      await setDoc(doc(db, 'authorized_admins', cleanedEmail), {
         email: cleanedEmail,
         label: adminLabel.trim() || 'Branch Admin',
       });
@@ -869,7 +964,7 @@ export const AdminPanelView: React.FC = () => {
       setAdminLabel('');
       flashStatus('ok', `Added ${cleanedEmail} to authorized admins.`);
     } catch (err) {
-      reportWriteError(err, OperationType.CREATE, 'authorized_admins');
+      reportWriteError(err, OperationType.WRITE, `authorized_admins/${cleanedEmail}`);
     } finally {
       setSaving(false);
     }
@@ -2272,147 +2367,283 @@ export const AdminPanelView: React.FC = () => {
         </div>
       )}
 
-      {/* 6. BRANCH DINHMUN */}
-      {activeTab === 'group_stats' && (
-        <form
-          onSubmit={(e) => void saveBranchDinhmun(e)}
-          className="bg-surface border border-hairline rounded-2xl p-5 md:p-6 space-y-5"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold text-ink">Branch dinhmun</h2>
-              <p className="text-xs text-ink-muted mt-0.5">
-                Branch pum member zat, member boral zat, leh innei zat dahna
-              </p>
-            </div>
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover min-h-[44px] disabled:opacity-60"
-            >
-              <Save className="w-4 h-4" />
-              <span>{saving ? 'Saving...' : 'Save Branch Dinhmun'}</span>
-            </button>
-          </div>
+      {/* 6. MEMBER DINHMUN (PER-GROUP -> AUTO-AGGREGATED TO DASHBOARD) */}
+      {activeTab === 'group_stats' && (() => {
+        const totals = KTP_GROUPS.reduce(
+          (acc, gName) => {
+            const g = groupDinhmunDraft[gName];
+            if (!g) return acc;
+            return {
+              mipa: acc.mipa + (g.mipa || 0),
+              hmeichhia: acc.hmeichhia + (g.hmeichhia || 0),
+              boralMipa: acc.boralMipa + (g.boralMipa || 0),
+              boralHmeichhia: acc.boralHmeichhia + (g.boralHmeichhia || 0),
+              inneiMipa: acc.inneiMipa + (g.inneiMipa || 0),
+              inneiHmeichhia: acc.inneiHmeichhia + (g.inneiHmeichhia || 0),
+              inneiBiakInHawng: acc.inneiBiakInHawng + (g.inneiBiakInHawng || 0),
+              inneiHmunDang: acc.inneiHmunDang + (g.inneiHmunDang || 0),
+            };
+          },
+          {
+            mipa: 0,
+            hmeichhia: 0,
+            boralMipa: 0,
+            boralHmeichhia: 0,
+            inneiMipa: 0,
+            inneiHmeichhia: 0,
+            inneiBiakInHawng: 0,
+            inneiHmunDang: 0,
+          }
+        );
+        const branchMemberSum = totals.mipa + totals.hmeichhia;
+        const branchBoralSum = totals.boralMipa + totals.boralHmeichhia;
+        const branchInneiGenderSum = totals.inneiMipa + totals.inneiHmeichhia;
+        const branchInneiPlaceSum = totals.inneiBiakInHawng + totals.inneiHmunDang;
+        const branchInneiSum =
+          branchInneiGenderSum > 0 ? branchInneiGenderSum : branchInneiPlaceSum;
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Member zat */}
-            <div className="rounded-2xl border border-hairline bg-canvas p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-ink">Member zat</h3>
-                <span className="text-xs font-semibold text-accent-soft tabular-nums">
-                  Total: {(dinhmunDraft.mipa || 0) + (dinhmunDraft.hmeichhia || 0)}
-                </span>
+        return (
+          <form
+            onSubmit={(e) => void saveMemberDinhmun(e)}
+            className="space-y-5"
+          >
+            <div className="bg-surface border border-hairline rounded-2xl p-5 md:p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-ink">Member Dinhmun</h2>
+                  <p className="text-xs text-ink-muted mt-0.5">
+                    Group hrang hrangte dinhmun update hian Dashboard (Branch dinhmun) hi a lo in-update nghal zel ang.
+                  </p>
+                </div>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover min-h-[44px] disabled:opacity-60 shrink-0"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>{saving ? 'Saving...' : 'Save All Groups'}</span>
+                </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-ink-muted mb-1">
-                    Mipa
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={dinhmunDraft.mipa}
-                    onChange={(e) =>
-                      setDinhmunDraft((prev) => ({
-                        ...prev,
-                        mipa: Math.max(0, Number(e.target.value) || 0),
-                      }))
-                    }
-                    className="w-full rounded-xl border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-ink tabular-nums min-h-[44px]"
-                  />
+              {/* Live Branch Pum Preview */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-divider">
+                <div className="rounded-xl bg-subtle border border-hairline px-4 py-3">
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-xs font-semibold text-accent-soft">Branch Member Zat</span>
+                    <span className="text-xl font-extrabold text-ink tabular-nums">
+                      {branchMemberSum}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-ink-muted tabular-nums">
+                    Mipa: {totals.mipa} · Hmeichhia: {totals.hmeichhia}
+                  </p>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-ink-muted mb-1">
-                    Hmeichhia
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={dinhmunDraft.hmeichhia}
-                    onChange={(e) =>
-                      setDinhmunDraft((prev) => ({
-                        ...prev,
-                        hmeichhia: Math.max(0, Number(e.target.value) || 0),
-                      }))
-                    }
-                    className="w-full rounded-xl border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-ink tabular-nums min-h-[44px]"
-                  />
+                <div className="rounded-xl bg-subtle border border-hairline px-4 py-3">
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-xs font-semibold text-accent-soft">Branch Boral Zat</span>
+                    <span className="text-xl font-extrabold text-ink tabular-nums">
+                      {branchBoralSum}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-ink-muted tabular-nums">
+                    Mipa: {totals.boralMipa} · Hmeichhia: {totals.boralHmeichhia}
+                  </p>
                 </div>
-              </div>
-            </div>
-
-            {/* Innei zat */}
-            <div className="rounded-2xl border border-hairline bg-canvas p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-ink">Innei zat</h3>
-                <span className="text-xs font-semibold text-accent-soft tabular-nums">
-                  Total:{' '}
-                  {(dinhmunDraft.inneiBiakInHawng || 0) +
-                    (dinhmunDraft.inneiHmunDang || 0)}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-ink-muted mb-1">
-                    Biak in hawng
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={dinhmunDraft.inneiBiakInHawng}
-                    onChange={(e) =>
-                      setDinhmunDraft((prev) => ({
-                        ...prev,
-                        inneiBiakInHawng: Math.max(0, Number(e.target.value) || 0),
-                      }))
-                    }
-                    className="w-full rounded-xl border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-ink tabular-nums min-h-[44px]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-ink-muted mb-1">
-                    Hmun dang
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={dinhmunDraft.inneiHmunDang}
-                    onChange={(e) =>
-                      setDinhmunDraft((prev) => ({
-                        ...prev,
-                        inneiHmunDang: Math.max(0, Number(e.target.value) || 0),
-                      }))
-                    }
-                    className="w-full rounded-xl border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-ink tabular-nums min-h-[44px]"
-                  />
+                <div className="rounded-xl bg-subtle border border-hairline px-4 py-3">
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-xs font-semibold text-accent-soft">Branch Innei Zat</span>
+                    <span className="text-xl font-extrabold text-ink tabular-nums">
+                      {branchInneiSum}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-ink-muted tabular-nums">
+                    Mipa: {totals.inneiMipa} · Hmeichhia: {totals.inneiHmeichhia} | Biak in: {totals.inneiBiakInHawng} · Hmun dang: {totals.inneiHmunDang}
+                  </p>
                 </div>
               </div>
             </div>
 
-            {/* Member boral zat */}
-            <div className="rounded-2xl border border-hairline bg-canvas p-4 space-y-2 md:col-span-2">
-              <label className="block text-base font-bold text-ink">
-                Member boral zat
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={dinhmunDraft.boralZat}
-                onChange={(e) =>
-                  setDinhmunDraft((prev) => ({
-                    ...prev,
-                    boralZat: Math.max(0, Number(e.target.value) || 0),
-                  }))
-                }
-                className="w-full sm:max-w-xs rounded-xl border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-ink tabular-nums min-h-[44px]"
-              />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              {KTP_GROUPS.map((groupName) => {
+                const g = groupDinhmunDraft[groupName] || {
+                  mipa: 0,
+                  hmeichhia: 0,
+                  boralMipa: 0,
+                  boralHmeichhia: 0,
+                  inneiMipa: 0,
+                  inneiHmeichhia: 0,
+                  inneiBiakInHawng: 0,
+                  inneiHmunDang: 0,
+                };
+                const gMemberTotal = (g.mipa || 0) + (g.hmeichhia || 0);
+                const gBoralTotal = (g.boralMipa || 0) + (g.boralHmeichhia || 0);
+                const gInneiGender = (g.inneiMipa || 0) + (g.inneiHmeichhia || 0);
+                const gInneiPlace = (g.inneiBiakInHawng || 0) + (g.inneiHmunDang || 0);
+
+                return (
+                  <div
+                    key={groupName}
+                    className="bg-surface border border-hairline rounded-2xl p-5 space-y-4"
+                  >
+                    <div className="flex items-center justify-between border-b border-divider pb-3">
+                      <h3 className="text-base font-extrabold text-ink">{groupName}</h3>
+                      <span className="text-xs font-semibold text-accent-soft tabular-nums">
+                        Total: {gMemberTotal}
+                      </span>
+                    </div>
+
+                    {/* Member awm zat */}
+                    <div className="rounded-xl border border-hairline bg-canvas p-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-ink">Member awm zat</span>
+                        <span className="text-xs font-semibold text-accent-soft tabular-nums">
+                          {gMemberTotal}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-ink-muted mb-1">
+                            Mipa
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={g.mipa}
+                            onChange={(e) => updateGroupField(groupName, 'mipa', e.target.value)}
+                            className="w-full rounded-xl border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-ink tabular-nums min-h-[42px]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-ink-muted mb-1">
+                            Hmeichhia
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={g.hmeichhia}
+                            onChange={(e) =>
+                              updateGroupField(groupName, 'hmeichhia', e.target.value)
+                            }
+                            className="w-full rounded-xl border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-ink tabular-nums min-h-[42px]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Member boral zat */}
+                    <div className="rounded-xl border border-hairline bg-canvas p-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-ink">Member boral zat</span>
+                        <span className="text-xs font-semibold text-accent-soft tabular-nums">
+                          {gBoralTotal}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-ink-muted mb-1">
+                            Mipa
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={g.boralMipa}
+                            onChange={(e) =>
+                              updateGroupField(groupName, 'boralMipa', e.target.value)
+                            }
+                            className="w-full rounded-xl border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-ink tabular-nums min-h-[42px]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-ink-muted mb-1">
+                            Hmeichhia
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={g.boralHmeichhia}
+                            onChange={(e) =>
+                              updateGroupField(groupName, 'boralHmeichhia', e.target.value)
+                            }
+                            className="w-full rounded-xl border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-ink tabular-nums min-h-[42px]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Innei zat */}
+                    <div className="rounded-xl border border-hairline bg-canvas p-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-ink">Innei zat</span>
+                        <span className="text-xs font-semibold text-accent-soft tabular-nums">
+                          {gInneiGender > 0 ? gInneiGender : gInneiPlace}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-ink-muted mb-1">
+                            Mipa
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={g.inneiMipa}
+                            onChange={(e) =>
+                              updateGroupField(groupName, 'inneiMipa', e.target.value)
+                            }
+                            className="w-full rounded-xl border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-ink tabular-nums min-h-[42px]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-ink-muted mb-1">
+                            Hmeichhia
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={g.inneiHmeichhia}
+                            onChange={(e) =>
+                              updateGroupField(groupName, 'inneiHmeichhia', e.target.value)
+                            }
+                            className="w-full rounded-xl border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-ink tabular-nums min-h-[42px]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-ink-muted mb-1">
+                            Biak in hawng
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={g.inneiBiakInHawng}
+                            onChange={(e) =>
+                              updateGroupField(groupName, 'inneiBiakInHawng', e.target.value)
+                            }
+                            className="w-full rounded-xl border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-ink tabular-nums min-h-[42px]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-ink-muted mb-1">
+                            Hmun dang
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={g.inneiHmunDang}
+                            onChange={(e) =>
+                              updateGroupField(groupName, 'inneiHmunDang', e.target.value)
+                            }
+                            className="w-full rounded-xl border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-ink tabular-nums min-h-[42px]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          </div>
-        </form>
-      )}
+          </form>
+        );
+      })()}
 
       {/* 7. AUTHORIZED ADMINS */}
       {activeTab === 'authorized_admins' && (

@@ -17,6 +17,7 @@ import { downloadPhotoHighClarity } from '../lib/photoUtils';
 
 interface HomeDashboardViewProps {
   onNavigate: (tab: AppTab) => void;
+  onEditStats?: () => void;
   onZoomPhoto: (photoUrl: string, title: string, subtitle?: string) => void;
 }
 
@@ -41,6 +42,7 @@ const SOCIAL_PLATFORMS = [
 
 export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
   onNavigate,
+  onEditStats,
   onZoomPhoto,
 }) => {
   const { programs, notices, branchDinhmun, isAuthorizedAdmin, loading } = useKtpData();
@@ -50,8 +52,12 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
   const latestNotices = notices.slice(0, 3);
 
   const memberTotal = (branchDinhmun.mipa || 0) + (branchDinhmun.hmeichhia || 0);
-  const inneiTotal =
+  const boralTotal = (branchDinhmun.boralMipa || 0) + (branchDinhmun.boralHmeichhia || 0);
+  const inneiGenderTotal =
+    (branchDinhmun.inneiMipa || 0) + (branchDinhmun.inneiHmeichhia || 0);
+  const inneiPlaceTotal =
     (branchDinhmun.inneiBiakInHawng || 0) + (branchDinhmun.inneiHmunDang || 0);
+  const inneiTotal = inneiGenderTotal > 0 ? inneiGenderTotal : inneiPlaceTotal;
 
   return (
     <div className="space-y-10 min-w-0">
@@ -116,21 +122,32 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             />
           </div>
 
-          <div className="relative z-10 flex items-center justify-between gap-4">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg md:text-xl font-extrabold text-ink">
               Branch dinhmun
             </h2>
 
-            {isAuthorizedAdmin && (
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => onNavigate('admin')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface/80 hover:bg-surface border border-hairline text-accent text-xs font-semibold transition-colors min-h-[36px] shrink-0"
+                onClick={() => onNavigate('member_dinhmun')}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-surface/80 hover:bg-surface border border-hairline text-accent text-xs font-semibold transition-colors min-h-[36px]"
               >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>Edit</span>
+                <span>A kimchangin</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </button>
-            )}
+
+              {isAuthorizedAdmin && (
+                <button
+                  type="button"
+                  onClick={() => (onEditStats ? onEditStats() : onNavigate('admin'))}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface/80 hover:bg-surface border border-hairline text-accent text-xs font-semibold transition-colors min-h-[36px]"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Edit</span>
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="relative z-10 mt-5 space-y-3.5">
@@ -159,17 +176,33 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {/* Member boral zat */}
-              <div className="rounded-xl bg-surface/85 backdrop-blur-xs border border-hairline p-4 flex flex-col justify-between">
-                <p className="text-xs font-semibold text-accent-soft">
-                  Member boral zat
-                </p>
-                <p className="mt-2 text-2xl font-extrabold text-ink tabular-nums">
-                  {branchDinhmun.boralZat}
-                </p>
+              {/* Member boral zat (Mipa & Hmeichhia) */}
+              <div className="rounded-xl bg-surface/85 backdrop-blur-xs border border-hairline p-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="text-xs font-semibold text-accent-soft">
+                    Member boral zat
+                  </p>
+                  <p className="text-2xl font-extrabold text-ink tabular-nums">
+                    {boralTotal}
+                  </p>
+                </div>
+                <div className="mt-2.5 pt-2.5 border-t border-divider space-y-1 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-ink-muted">Mipa</span>
+                    <span className="font-bold text-ink tabular-nums">
+                      {branchDinhmun.boralMipa}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-ink-muted">Hmeichhia</span>
+                    <span className="font-bold text-ink tabular-nums">
+                      {branchDinhmun.boralHmeichhia}
+                    </span>
+                  </div>
+                </div>
               </div>
 
-              {/* Innei zat (Biak in hawng/Hmun dang) */}
+              {/* Innei zat (Mipa/Hmeichhia & Biak in hawng/Hmun dang) */}
               <div className="rounded-xl bg-surface/85 backdrop-blur-xs border border-hairline p-4">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="text-xs font-semibold text-accent-soft">
@@ -181,15 +214,15 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                 </div>
                 <div className="mt-2.5 pt-2.5 border-t border-divider space-y-1 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-ink-muted">Biak in hawng</span>
+                    <span className="text-ink-muted">Mipa / Hmeichhia</span>
                     <span className="font-bold text-ink tabular-nums">
-                      {branchDinhmun.inneiBiakInHawng}
+                      {branchDinhmun.inneiMipa} / {branchDinhmun.inneiHmeichhia}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-ink-muted">Hmun dang</span>
+                    <span className="text-ink-muted">Biak in / Hmun dang</span>
                     <span className="font-bold text-ink tabular-nums">
-                      {branchDinhmun.inneiHmunDang}
+                      {branchDinhmun.inneiBiakInHawng} / {branchDinhmun.inneiHmunDang}
                     </span>
                   </div>
                 </div>

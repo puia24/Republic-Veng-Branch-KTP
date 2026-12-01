@@ -88,10 +88,28 @@ export interface AuthorizedAdminDoc {
   label?: string;
 }
 
+export interface GroupMemberDinhmunDoc {
+  id: string;
+  groupName: KtpGroupName | string;
+  mipa: number;
+  hmeichhia: number;
+  boralMipa: number;
+  boralHmeichhia: number;
+  inneiMipa: number;
+  inneiHmeichhia: number;
+  inneiBiakInHawng: number;
+  inneiHmunDang: number;
+  sortOrder?: number;
+  updatedAt?: unknown;
+}
+
 export interface BranchDinhmunDoc {
   mipa: number;
   hmeichhia: number;
-  boralZat: number;
+  boralMipa: number;
+  boralHmeichhia: number;
+  inneiMipa: number;
+  inneiHmeichhia: number;
   inneiBiakInHawng: number;
   inneiHmunDang: number;
   updatedAt?: unknown;
@@ -118,6 +136,7 @@ export type AppTab =
   | 'group_news'
   | 'programs'
   | 'hruaitute'
+  | 'member_dinhmun'
   | 'nun_tuihalte_tan'
   | 'settings'
   | 'admin';

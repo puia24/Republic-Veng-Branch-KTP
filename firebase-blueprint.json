@@ -50,6 +50,7 @@
         "thupui": { "type": "string", "maxLength": 300 },
         "miHlatePualaTawngtai": { "type": "string", "maxLength": 200 },
         "bibleChhiarRualHruaitu": { "type": "string", "maxLength": 200 },
+        "specialItem": { "type": "string", "maxLength": 200 },
         "extraChanvos": { "type": "array" },
         "notePawimawh": { "type": "string", "maxLength": 2000 },
         "featured": { "type": "boolean" },
@@ -99,14 +100,20 @@
     },
     "BranchDinhmun": {
       "title": "BranchDinhmun",
-      "description": "Branch member summary (Member zat, Member boral zat, Innei zat)",
+      "description": "Per-group and Branch member summary (Member zat, Member boral zat, Innei zat)",
       "type": "object",
       "properties": {
+        "groupName": { "type": "string", "maxLength": 100 },
         "mipa": { "type": "number" },
         "hmeichhia": { "type": "number" },
+        "boralMipa": { "type": "number" },
+        "boralHmeichhia": { "type": "number" },
         "boralZat": { "type": "number" },
+        "inneiMipa": { "type": "number" },
+        "inneiHmeichhia": { "type": "number" },
         "inneiBiakInHawng": { "type": "number" },
         "inneiHmunDang": { "type": "number" },
+        "sortOrder": { "type": "number" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["mipa", "hmeichhia"]
@@ -139,7 +146,7 @@
     },
     "/group_stats/{docId}": {
       "schema": { "$ref": "#/entities/BranchDinhmun" },
-      "description": "Branch Dinhmun member summary counts"
+      "description": "Group-wise Member Dinhmun stats aggregated into Branch Dinhmun"
     }
   }
 }

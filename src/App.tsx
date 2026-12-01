@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  BarChart3,
   Bell,
   Calendar,
   HeartHandshake,
@@ -15,10 +16,11 @@ import { PhotoLightbox } from './components/PhotoLightbox';
 import { KtpDataProvider, useKtpData } from './context/KtpDataContext';
 import { SettingsProvider } from './context/SettingsContext';
 import { AppTab } from './types/ktp';
-import { AdminPanelView } from './views/AdminPanelView';
+import { AdminPanelView, AdminSection } from './views/AdminPanelView';
 import { GroupNewsView } from './views/GroupNewsView';
 import { HomeDashboardView } from './views/HomeDashboardView';
 import { HruaituteView } from './views/HruaituteView';
+import { MemberDinhmunView } from './views/MemberDinhmunView';
 import { NoticesView } from './views/NoticesView';
 import { NunTuihalteView } from './views/NunTuihalteView';
 import { ProgramsView } from './views/ProgramsView';
@@ -44,6 +46,12 @@ const NAV_ITEMS: {
   { key: 'programs', desktopLabel: 'Hun Ruat', mobileLabel: 'Hun Ruat', icon: Calendar },
   { key: 'hruaitute', desktopLabel: 'Hruaitute', mobileLabel: 'Hruaitute', icon: Users },
   {
+    key: 'member_dinhmun',
+    desktopLabel: 'Member Dinhmun',
+    mobileLabel: 'Member Dinhmun',
+    icon: BarChart3,
+  },
+  {
     key: 'nun_tuihalte_tan',
     desktopLabel: 'Nun Tuihalte Tan',
     mobileLabel: 'Nun Tuihalte Tan',
@@ -54,10 +62,14 @@ const NAV_ITEMS: {
 
 const AppShell: React.FC = () => {
   const [activeTab, setActiveTab] = useState<AppTab>('home');
+  const [adminInitialTab, setAdminInitialTab] = useState<AdminSection | undefined>(undefined);
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
   const { dataError, isAuthorizedAdmin } = useKtpData();
 
-  const handleNavigate = (tab: AppTab) => {
+  const handleNavigate = (tab: AppTab, adminSection?: AdminSection) => {
+    if (tab === 'admin' && adminSection) {
+      setAdminInitialTab(adminSection);
+    }
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -89,7 +101,7 @@ const AppShell: React.FC = () => {
           {/* Zone 2: Desktop Single-Line Text Nav */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden lg:flex items-center gap-4 xl:gap-6"
+            className="hidden lg:flex items-center gap-3 xl:gap-5"
           >
             {NAV_ITEMS.map((item) => {
               const active = activeTab === item.key;
@@ -98,7 +110,7 @@ const AppShell: React.FC = () => {
                   key={item.key}
                   type="button"
                   onClick={() => handleNavigate(item.key)}
-                  className={`text-sm font-semibold whitespace-nowrap shrink-0 py-2 border-b-2 transition-colors ${
+                  className={`text-[13px] xl:text-sm font-semibold whitespace-nowrap shrink-0 py-2 border-b-2 transition-colors ${
                     active
                       ? 'text-accent border-accent'
                       : 'text-ink-muted border-transparent hover:text-ink'
@@ -146,6 +158,7 @@ const AppShell: React.FC = () => {
         {activeTab === 'home' && (
           <HomeDashboardView
             onNavigate={handleNavigate}
+            onEditStats={() => handleNavigate('admin', 'group_stats')}
             onZoomPhoto={handleZoomPhoto}
           />
         )}
@@ -153,11 +166,14 @@ const AppShell: React.FC = () => {
         {activeTab === 'group_news' && <GroupNewsView onZoomPhoto={handleZoomPhoto} />}
         {activeTab === 'programs' && <ProgramsView />}
         {activeTab === 'hruaitute' && <HruaituteView onZoomPhoto={handleZoomPhoto} />}
+        {activeTab === 'member_dinhmun' && (
+          <MemberDinhmunView onEdit={() => handleNavigate('admin', 'group_stats')} />
+        )}
         {activeTab === 'nun_tuihalte_tan' && (
           <NunTuihalteView onZoomPhoto={handleZoomPhoto} />
         )}
         {activeTab === 'settings' && <SettingsView />}
-        {activeTab === 'admin' && <AdminPanelView />}
+        {activeTab === 'admin' && <AdminPanelView initialTab={adminInitialTab} />}
       </main>
 
       {/* Desktop Footer */}
@@ -181,7 +197,7 @@ const AppShell: React.FC = () => {
         aria-label="Mobile Bottom Navigation"
         className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface/95 backdrop-blur-md border-t border-hairline pb-safe"
       >
-        <div className="flex sm:grid sm:grid-cols-7 items-center h-[60px] overflow-x-auto no-scrollbar px-1.5 gap-1">
+        <div className="flex md:grid md:grid-cols-8 items-center h-[60px] overflow-x-auto no-scrollbar px-1.5 gap-1">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.key;
