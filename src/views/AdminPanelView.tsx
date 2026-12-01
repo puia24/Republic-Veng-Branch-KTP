@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { signInWithPopup, signOut } from 'firebase/auth';
+import { signInWithPopup, signInWithRedirect, signOut } from 'firebase/auth';
 import {
   addDoc,
   collection,
@@ -12,6 +12,7 @@ import {
 import {
   Check,
   Edit3,
+  ExternalLink,
   Loader2,
   LogIn,
   LogOut,
@@ -25,6 +26,7 @@ import {
   auth,
   buildFirestoreErrorInfo,
   db,
+  firebaseProjectId,
   googleProvider,
   OperationType,
 } from '../lib/firebase';
@@ -127,6 +129,8 @@ export const AdminPanelView: React.FC = () => {
   const {
     user,
     authReady,
+    authError,
+    clearAuthError,
     isAuthorizedAdmin,
     isSuperAdmin,
     notices,
@@ -140,6 +144,13 @@ export const AdminPanelView: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<AdminSection>('notices');
   const [authLoading, setAuthLoading] = useState(false);
+  const [showRedirectFallback, setShowRedirectFallback] = useState(false);
+  const [authErrorMeta, setAuthErrorMeta] = useState<{
+    code: string;
+    message: string;
+    consoleUrl?: string;
+    consoleLabel?: string;
+  } | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(
     null
   );
@@ -251,17 +262,80 @@ export const AdminPanelView: React.FC = () => {
     }
   };
 
+  const formatAuthError = (err: unknown) => {
+    const code = (err as { code?: string })?.code || '';
+    const rawMsg = err instanceof Error ? err.message : String(err);
+    const currentHost = typeof window !== 'undefined' ? window.location.hostname : '';
+
+    if (code === 'auth/unauthorized-domain') {
+      setShowRedirectFallback(false);
+      setAuthErrorMeta({
+        code,
+        message: `He domain (${currentHost}) hi Firebase Authentication Authorized Domains-ah add a la ngai. Firebase Console > Authentication > Settings > Authorized domains-ah "${currentHost}" dah lut rawh.`,
+        consoleUrl: `https://console.firebase.google.com/project/${firebaseProjectId}/authentication/settings`,
+        consoleLabel: 'Open Firebase Authorized Domains',
+      });
+      return;
+    }
+
+    if (code === 'auth/operation-not-allowed' || code === 'auth/configuration-not-found') {
+      setShowRedirectFallback(false);
+      setAuthErrorMeta({
+        code,
+        message: `Firebase Project (${firebaseProjectId}) Authentication-ah Google Sign-In provider enable a la ngai.`,
+        consoleUrl: `https://console.firebase.google.com/project/${firebaseProjectId}/authentication/providers`,
+        consoleLabel: 'Open Firebase Sign-in Providers',
+      });
+      return;
+    }
+
+    if (
+      code === 'auth/popup-blocked' ||
+      code === 'auth/popup-closed-by-user' ||
+      code === 'auth/cancelled-popup-request' ||
+      code === 'auth/operation-not-supported-in-this-environment' ||
+      code === 'auth/internal-error'
+    ) {
+      setShowRedirectFallback(true);
+      setAuthErrorMeta({
+        code: code || 'auth/popup-issue',
+        message:
+          code === 'auth/popup-closed-by-user'
+            ? 'Google Sign-In popup kha khâr a ni. Sign in leh rawh emaw a hnuaia Redirect login hmang rawh.'
+            : 'Browser/Mobile-in Sign-In popup a block emaw a hlawhtling lo. Popup phalsak la, emaw a hnuaia Redirect login button hmang rawh.',
+      });
+      return;
+    }
+
+    setAuthErrorMeta({
+      code: code || 'auth/error',
+      message: rawMsg || 'Google Sign-In failed. Please try again.',
+    });
+  };
+
   const handleGoogleSignIn = async () => {
     setAuthLoading(true);
     setStatusMessage(null);
+    setAuthErrorMeta(null);
+    clearAuthError();
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      flashStatus(
-        'err',
-        err instanceof Error ? err.message : 'Google Sign-In failed. Please try again.'
-      );
+      formatAuthError(err);
     } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleGoogleRedirectSignIn = async () => {
+    setAuthLoading(true);
+    setStatusMessage(null);
+    setAuthErrorMeta(null);
+    clearAuthError();
+    try {
+      await signInWithRedirect(auth, googleProvider);
+    } catch (err) {
+      formatAuthError(err);
       setAuthLoading(false);
     }
   };
@@ -830,9 +904,25 @@ export const AdminPanelView: React.FC = () => {
           Sign in with an authorized Google account to manage Branch News, Group News, Inkhawm Hun Ruat, Hruaitute, Nun Tuihalte Tan, Branch Dinhmun, and Admin access.
         </p>
 
-        {statusMessage && statusMessage.type === 'err' && (
-          <div className="mt-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 px-4 py-3 text-xs text-red-700 dark:text-red-300">
-            {statusMessage.text}
+        {(authErrorMeta || authError || (statusMessage && statusMessage.type === 'err')) && (
+          <div className="mt-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 px-4 py-3 text-xs text-red-700 dark:text-red-300 space-y-2">
+            <p className="font-medium leading-relaxed">
+              {authErrorMeta?.message || authError || statusMessage?.text}
+            </p>
+            {authErrorMeta?.code && (
+              <p className="font-mono text-[11px] opacity-80">Code: {authErrorMeta.code}</p>
+            )}
+            {authErrorMeta?.consoleUrl && (
+              <a
+                href={authErrorMeta.consoleUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-semibold underline hover:opacity-80"
+              >
+                <span>{authErrorMeta.consoleLabel}</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
           </div>
         )}
 
@@ -849,6 +939,18 @@ export const AdminPanelView: React.FC = () => {
           )}
           <span>Sign in with Google</span>
         </button>
+
+        {showRedirectFallback && (
+          <button
+            type="button"
+            onClick={() => void handleGoogleRedirectSignIn()}
+            disabled={authLoading}
+            className="mt-3 w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-hairline bg-canvas text-ink text-xs font-semibold hover:bg-subtle transition-colors min-h-[44px] disabled:opacity-60"
+          >
+            <LogIn className="w-4 h-4" />
+            <span>Sign in via Redirect (Mobile / PWA)</span>
+          </button>
+        )}
       </div>
     );
   }

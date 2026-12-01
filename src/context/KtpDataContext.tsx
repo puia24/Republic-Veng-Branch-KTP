@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { getRedirectResult, onAuthStateChanged, User } from 'firebase/auth';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { auth, db, logFirestoreSnapshotError, OperationType } from '../lib/firebase';
 import {
@@ -35,6 +35,8 @@ interface KtpDataContextValue {
   authorizedAdmins: AuthorizedAdminDoc[];
   loading: boolean;
   dataError: string | null;
+  authError: string | null;
+  clearAuthError: () => void;
   user: User | null;
   authReady: boolean;
   isAuthorizedAdmin: boolean;
@@ -65,16 +67,26 @@ export const KtpDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     nunTuihalteTan: false,
   });
   const [dataError, setDataError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+
+  const clearAuthError = useCallback(() => setAuthError(null), []);
 
   const seenNoticeIds = useRef<Set<string> | null>(null);
   const seenGroupNewsIds = useRef<Set<string> | null>(null);
   const seenProgramIds = useRef<Set<string> | null>(null);
 
   useEffect(() => {
+    void getRedirectResult(auth).catch((err) => {
+      const code = (err as { code?: string })?.code;
+      const msg = err instanceof Error ? err.message : String(err);
+      setAuthError(code ? `${code}: ${msg}` : msg);
+    });
+
     const unsubAuth = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
+      if (firebaseUser) setAuthError(null);
       setAuthReady(true);
     });
     return () => unsubAuth();
@@ -406,6 +418,8 @@ export const KtpDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       authorizedAdmins,
       loading,
       dataError,
+      authError,
+      clearAuthError,
       user,
       authReady,
       isAuthorizedAdmin,
@@ -421,6 +435,8 @@ export const KtpDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       authorizedAdmins,
       loading,
       dataError,
+      authError,
+      clearAuthError,
       user,
       authReady,
       isAuthorizedAdmin,
