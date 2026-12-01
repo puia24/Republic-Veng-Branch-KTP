@@ -35,28 +35,28 @@ export const GroupNewsView: React.FC<GroupNewsViewProps> = ({ onZoomPhoto }) => 
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-[#24140D]">
+          <h1 className="text-2xl md:text-3xl font-bold text-ink">
             Group News
           </h1>
-          <p className="mt-1 text-sm text-[#6E584B]">
+          <p className="mt-1 text-sm text-ink-muted">
             Updates from Petera, Johana, Paula, and Timothea Groups
           </p>
         </div>
 
         <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-[#6E584B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search group news..."
-            className="w-full rounded-xl border border-[#E6DDD3] bg-white pl-10 pr-4 py-2.5 text-sm text-[#24140D] placeholder:text-[#9A8578] focus:outline-none focus:ring-2 focus:ring-[#4A2C1D]/25 min-h-[44px]"
+            className="w-full rounded-xl border border-hairline bg-surface pl-10 pr-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/70 focus:outline-none focus:ring-2 focus:ring-accent/25 min-h-[44px]"
           />
         </div>
       </div>
 
       {/* Group Filter Tabs */}
-      <div className="flex items-center gap-1.5 p-1.5 bg-[#F3EDE6] border border-[#E6DDD3] rounded-xl overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-1.5 p-1.5 bg-subtle border border-hairline rounded-xl overflow-x-auto no-scrollbar">
         {(['All', ...KTP_GROUPS] as const).map((group) => {
           const active = selectedGroup === group;
           return (
@@ -66,8 +66,8 @@ export const GroupNewsView: React.FC<GroupNewsViewProps> = ({ onZoomPhoto }) => 
               onClick={() => setSelectedGroup(group)}
               className={`px-4 py-2 rounded-lg text-xs md:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors min-h-[40px] ${
                 active
-                  ? 'bg-[#4A2C1D] text-white shadow-sm'
-                  : 'text-[#6E584B] hover:text-[#24140D] hover:bg-white/60'
+                  ? 'bg-accent text-accent-fg shadow-sm'
+                  : 'text-ink-muted hover:text-ink hover:bg-surface/60'
               }`}
             >
               {group === 'All' ? 'All Groups' : group}
@@ -79,11 +79,11 @@ export const GroupNewsView: React.FC<GroupNewsViewProps> = ({ onZoomPhoto }) => 
       {loading && groupNews.length === 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="bg-white border border-[#E6DDD3] rounded-2xl p-6 h-56 animate-pulse" />
+            <div key={i} className="bg-surface border border-hairline rounded-2xl p-6 h-56 animate-pulse" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="bg-white border border-[#E6DDD3] rounded-2xl p-8 text-center text-sm text-[#6E584B]">
+        <div className="bg-surface border border-hairline rounded-2xl p-8 text-center text-sm text-ink-muted">
           No news found for {selectedGroup === 'All' ? 'any group' : selectedGroup}.
         </div>
       ) : (
@@ -95,10 +95,10 @@ export const GroupNewsView: React.FC<GroupNewsViewProps> = ({ onZoomPhoto }) => 
             return (
               <article
                 key={item.id}
-                className="bg-white border border-[#E6DDD3] rounded-2xl overflow-hidden flex flex-col shadow-[0_1px_3px_rgba(74,44,29,0.04)]"
+                className="bg-surface border border-hairline rounded-2xl overflow-hidden flex flex-col shadow-[0_1px_3px_rgba(0,0,0,0.04)]"
               >
                 {item.photoUrl && (
-                  <div className="relative bg-[#F3EDE6] aspect-[16/10] overflow-hidden group">
+                  <div className="relative bg-subtle aspect-[16/10] overflow-hidden group">
                     <button
                       type="button"
                       onClick={() =>
@@ -138,8 +138,8 @@ export const GroupNewsView: React.FC<GroupNewsViewProps> = ({ onZoomPhoto }) => 
                 )}
 
                 <div className="p-5 md:p-6 flex-1 flex flex-col">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#6E584B]">
-                    <span className="text-[#4A2C1D] font-semibold">{displayGroup}</span>
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-muted">
+                    <span className="text-accent font-semibold">{displayGroup}</span>
                     {displayDate && (
                       <>
                         <span aria-hidden="true">·</span>
@@ -147,10 +147,10 @@ export const GroupNewsView: React.FC<GroupNewsViewProps> = ({ onZoomPhoto }) => 
                       </>
                     )}
                   </div>
-                  <h2 className="mt-1.5 text-lg md:text-xl font-bold text-[#24140D]">
+                  <h2 className="mt-1.5 text-lg md:text-xl font-bold text-ink">
                     {item.title}
                   </h2>
-                  <p className="mt-3 text-sm md:text-[15px] text-[#4A2C1D] whitespace-pre-line leading-relaxed">
+                  <p className="mt-3 text-sm md:text-[15px] text-ink whitespace-pre-line leading-relaxed">
                     {item.description}
                   </p>
                 </div>

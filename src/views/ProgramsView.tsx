@@ -17,16 +17,16 @@ export const ProgramsView: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl md:text-3xl font-bold text-[#24140D]">
+        <h1 className="text-2xl md:text-3xl font-bold text-ink">
           INKHAWM HUN RUAT
         </h1>
-        <p className="mt-1 text-sm text-[#6E584B]">
+        <p className="mt-1 text-sm text-ink-muted">
           Weekly Inkhawm and Fellowship chanvo schedules
         </p>
       </div>
 
       {/* Segmented Category Tabs */}
-      <div className="inline-flex items-center gap-1.5 p-1.5 bg-[#F3EDE6] border border-[#E6DDD3] rounded-xl">
+      <div className="inline-flex items-center gap-1.5 p-1.5 bg-subtle border border-hairline rounded-xl">
         {(['All', 'Inkhawm', 'Fellowship'] as const).map((tab) => {
           const active = categoryFilter === tab;
           return (
@@ -36,8 +36,8 @@ export const ProgramsView: React.FC = () => {
               onClick={() => setCategoryFilter(tab)}
               className={`px-4 py-2 rounded-lg text-xs md:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors min-h-[40px] ${
                 active
-                  ? 'bg-[#4A2C1D] text-white shadow-sm'
-                  : 'text-[#6E584B] hover:text-[#24140D] hover:bg-white/60'
+                  ? 'bg-accent text-accent-fg shadow-sm'
+                  : 'text-ink-muted hover:text-ink hover:bg-surface/60'
               }`}
             >
               {tab === 'All' ? 'All Programs' : tab}
@@ -49,11 +49,11 @@ export const ProgramsView: React.FC = () => {
       {loading && programs.length === 0 ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {[1, 2].map((i) => (
-            <div key={i} className="bg-white border border-[#E6DDD3] rounded-2xl p-6 h-64 animate-pulse" />
+            <div key={i} className="bg-surface border border-hairline rounded-2xl p-6 h-64 animate-pulse" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="bg-white border border-[#E6DDD3] rounded-2xl p-8 text-center text-sm text-[#6E584B]">
+        <div className="bg-surface border border-hairline rounded-2xl p-8 text-center text-sm text-ink-muted">
           No {categoryFilter === 'All' ? '' : `${categoryFilter} `}programs scheduled yet.
         </div>
       ) : (

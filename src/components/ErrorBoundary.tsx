@@ -34,14 +34,14 @@ export class ErrorBoundary extends React.Component<
       }
 
       return (
-        <div className="min-h-screen bg-[#FAF7F4] flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white border border-[#E6DDD3] rounded-2xl p-6 shadow-sm">
-            <h2 className="text-xl font-bold text-[#24140D]">Something went wrong</h2>
-            <p className="mt-2 text-sm text-[#6E584B] leading-relaxed">{parsedMsg}</p>
+        <div className="min-h-screen bg-canvas flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-surface border border-hairline rounded-2xl p-6 shadow-sm">
+            <h2 className="text-xl font-bold text-ink">Something went wrong</h2>
+            <p className="mt-2 text-sm text-ink-muted leading-relaxed">{parsedMsg}</p>
             <button
               type="button"
               onClick={() => this.setState({ hasError: false, errorMessage: '' })}
-              className="mt-5 px-4 py-2.5 bg-[#4A2C1D] text-white text-sm font-medium rounded-xl hover:bg-[#3B2216] transition-colors min-h-[44px]"
+              className="mt-5 px-4 py-2.5 bg-accent text-accent-fg text-sm font-medium rounded-xl hover:bg-accent-hover transition-colors min-h-[44px]"
             >
               Try Again
             </button>

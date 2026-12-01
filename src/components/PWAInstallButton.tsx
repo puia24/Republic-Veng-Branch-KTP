@@ -16,7 +16,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
       <button
         type="button"
         onClick={() => void install()}
-        className={`inline-flex items-center justify-center gap-2 rounded-xl border border-[#E6DDD3] bg-[#F3EDE6] text-[#4A2C1D] hover:bg-[#E8DFD6] transition-colors whitespace-nowrap shrink-0 min-h-[44px] ${
+        className={`inline-flex items-center justify-center gap-2 rounded-xl border border-hairline bg-subtle text-ink hover:bg-hairline/60 transition-colors whitespace-nowrap shrink-0 min-h-[44px] ${
           compact ? 'px-3 py-2 text-xs font-semibold' : 'px-4 py-2 text-sm font-semibold'
         }`}
       >
@@ -32,7 +32,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className={`inline-flex items-center justify-center gap-2 rounded-xl border border-[#E6DDD3] bg-[#F3EDE6] text-[#4A2C1D] hover:bg-[#E8DFD6] transition-colors whitespace-nowrap shrink-0 min-h-[44px] ${
+          className={`inline-flex items-center justify-center gap-2 rounded-xl border border-hairline bg-subtle text-ink hover:bg-hairline/60 transition-colors whitespace-nowrap shrink-0 min-h-[44px] ${
             compact ? 'px-3 py-2 text-xs font-semibold' : 'px-4 py-2 text-sm font-semibold'
           }`}
         >
@@ -47,25 +47,29 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
             aria-modal="true"
             aria-labelledby="ios-install-title"
           >
-            <div className="w-full max-w-sm rounded-2xl bg-white border border-[#E6DDD3] p-6 shadow-xl">
+            <div className="w-full max-w-sm rounded-2xl bg-surface border border-hairline p-6 shadow-xl">
               <div className="flex items-start justify-between gap-4">
-                <h3 id="ios-install-title" className="text-lg font-bold text-[#24140D]">
+                <h3 id="ios-install-title" className="text-lg font-bold text-ink">
                   Install Republic Veng Branch KTP
                 </h3>
                 <button
                   type="button"
                   onClick={() => setShowIOSGuide(false)}
-                  className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-xl text-[#6E584B] hover:bg-[#F3EDE6]"
+                  className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-xl text-ink-muted hover:bg-subtle"
                   aria-label="Close install instructions"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <ol className="mt-4 space-y-3 text-sm text-[#4A2C1D]">
+              <ol className="mt-4 space-y-3 text-sm text-ink">
                 <li className="flex items-start gap-2.5">
                   <span className="font-bold tabular-nums">1.</span>
                   <span>
-                    Tap the <strong className="inline-flex items-center gap-1">Share <Share className="w-3.5 h-3.5 inline" /></strong> button in your Safari toolbar.
+                    Tap the{' '}
+                    <strong className="inline-flex items-center gap-1">
+                      Share <Share className="w-3.5 h-3.5 inline" />
+                    </strong>{' '}
+                    button in your Safari toolbar.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
@@ -78,7 +82,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="mt-6 w-full rounded-xl bg-[#4A2C1D] py-2.5 text-sm font-semibold text-white hover:bg-[#3B2216] transition-colors min-h-[44px]"
+                className="mt-6 w-full rounded-xl bg-accent py-2.5 text-sm font-semibold text-accent-fg hover:bg-accent-hover transition-colors min-h-[44px]"
               >
                 Got it
               </button>
@@ -98,7 +102,7 @@ export const OfflineIndicator: React.FC = () => {
   if (isOnline) return null;
 
   return (
-    <div className="fixed bottom-20 md:bottom-5 left-4 z-50 flex items-center gap-2 rounded-xl bg-[#4A2C1D] px-3.5 py-2 text-xs font-medium text-white shadow-lg border border-white/15">
+    <div className="fixed bottom-20 md:bottom-5 left-4 z-50 flex items-center gap-2 rounded-xl bg-accent px-3.5 py-2 text-xs font-medium text-accent-fg shadow-lg border border-hairline">
       <WifiOff className="w-3.5 h-3.5 shrink-0" />
       <span>Offline Mode — Showing cached branch updates</span>
     </div>

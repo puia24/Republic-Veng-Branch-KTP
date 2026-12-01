@@ -1,16 +1,13 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   ArrowRight,
   Calendar,
-  Check,
-  Copy,
   Download,
+  Edit3,
   ExternalLink,
   Instagram,
-  MessageCircle,
   Users,
   Youtube,
-  Facebook,
   ZoomIn,
 } from 'lucide-react';
 import { useKtpData } from '../context/KtpDataContext';
@@ -23,6 +20,8 @@ interface HomeDashboardViewProps {
   onZoomPhoto: (photoUrl: string, title: string, subtitle?: string) => void;
 }
 
+const OFFICIAL_KTP_LOGO = '/assets/aistudio/KTP_LOGO_RGB_353e1be9.png';
+
 const SOCIAL_PLATFORMS = [
   {
     name: 'YouTube',
@@ -32,25 +31,11 @@ const SOCIAL_PLATFORMS = [
     icon: Youtube,
   },
   {
-    name: 'Facebook',
-    handle: 'Republic Veng Branch KTP',
-    description: 'Weekly updates, photos, and branch announcements.',
-    url: 'https://www.facebook.com/search/top?q=Republic%20Veng%20Branch%20KTP',
-    icon: Facebook,
-  },
-  {
     name: 'Instagram',
     handle: '@republicvengbranchktp',
     description: 'Fellowship highlights, youth moments, and stories.',
     url: 'https://www.instagram.com/',
     icon: Instagram,
-  },
-  {
-    name: 'WhatsApp & Share',
-    handle: 'Share Branch Web App',
-    description: 'Copy app link to share quickly with KTP members.',
-    url: '',
-    icon: MessageCircle,
   },
 ];
 
@@ -58,51 +43,44 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
   onNavigate,
   onZoomPhoto,
 }) => {
-  const { programs, notices, groupNews, hruaitute, loading } = useKtpData();
-  const [copiedAppLink, setCopiedAppLink] = useState(false);
+  const { programs, notices, branchDinhmun, isAuthorizedAdmin, loading } = useKtpData();
 
   const featuredProgram =
     programs.find((p) => p.featured) ?? (programs.length > 0 ? programs[0] : null);
   const latestNotices = notices.slice(0, 3);
 
-  const handleCopyShareLink = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.origin);
-      setCopiedAppLink(true);
-      setTimeout(() => setCopiedAppLink(false), 2200);
-    } catch {
-      // Clipboard blocked
-    }
-  };
+  const memberTotal = (branchDinhmun.mipa || 0) + (branchDinhmun.hmeichhia || 0);
+  const inneiTotal =
+    (branchDinhmun.inneiBiakInHawng || 0) + (branchDinhmun.inneiHmunDang || 0);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-10 min-w-0">
       {/* Hero Split */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-7 bg-white border border-[#E6DDD3] rounded-2xl p-6 md:p-8 flex flex-col justify-between shadow-[0_1px_3px_rgba(74,44,29,0.04)]">
+        <div className="lg:col-span-6 min-w-0 bg-surface border border-hairline rounded-2xl p-5 sm:p-6 md:p-8 flex flex-col justify-between shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
           <div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3.5">
               <img
-                src="/src/assets/images/ktp_bear_emblem_1796137453439.jpg"
-                alt="Republic Veng Branch KTP Emblem"
+                src={OFFICIAL_KTP_LOGO}
+                alt="Official Kristian Thalai Pawl Logo"
                 referrerPolicy="no-referrer"
-                className="w-12 h-12 rounded-xl object-cover border border-[#E6DDD3] shrink-0"
+                className="w-12 h-12 sm:w-14 sm:h-14 object-contain shrink-0"
               />
-              <div>
-                <p className="text-xs font-semibold text-[#7A4E33]">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-accent-soft">
                   Kristian Thalai Pawl · Republic Veng Branch
                 </p>
-                <p className="text-xs text-[#6E584B]">
+                <p className="text-xs text-ink-muted">
                   Rawngbawl tura chhandam
                 </p>
               </div>
             </div>
 
-            <h1 className="mt-5 text-3xl md:text-4xl font-extrabold text-[#24140D] leading-tight">
+            <h1 className="mt-5 text-2xl sm:text-3xl md:text-4xl font-extrabold text-ink leading-tight">
               Republic Veng Branch KTP
             </h1>
-            <p className="mt-3 text-base text-[#6E584B] leading-relaxed max-w-2xl">
-              Stay connected with branch announcements, Petera, Johana, Paula &amp; Timothea Group news, weekly Inkhawm &amp; Fellowship schedules, and branch leaders.
+            <p className="mt-3 text-sm sm:text-base text-ink-muted leading-relaxed max-w-2xl">
+              Branch Inkhawm leh Fellowship hun hrang hrang te, Branch leh Group thu tharte lo ngaihven la. Hruaitute i lo hriat a, biak duhna i neih chuah hetah hian biak theihna tur a awm bawk e.
             </p>
           </div>
 
@@ -110,7 +88,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('programs')}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#4A2C1D] text-white text-sm font-semibold hover:bg-[#3B2216] transition-colors min-h-[44px] whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover transition-colors min-h-[44px] whitespace-nowrap"
             >
               <Calendar className="w-4 h-4 shrink-0" />
               <span>Inkhawm Hun Ruat</span>
@@ -118,56 +96,124 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('notices')}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] text-[#4A2C1D] text-sm font-semibold hover:bg-[#F3EDE6] transition-colors min-h-[44px] whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-hairline bg-canvas text-ink text-sm font-semibold hover:bg-subtle transition-colors min-h-[44px] whitespace-nowrap"
             >
-              <span>Branch Thu Thar</span>
+              <span>Branch News</span>
               <ArrowRight className="w-4 h-4 shrink-0" />
             </button>
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-2xl overflow-hidden border border-[#E6DDD3] bg-[#4A2C1D] relative min-h-[240px]">
-          <img
-            src="/src/assets/images/ktp_branch_banner_1796137452715.jpg"
-            alt="Republic Veng Branch KTP Fellowship Hall"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover lg:h-full"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#24140D]/80 via-[#24140D]/20 to-transparent flex flex-col justify-end p-6">
-            <p className="text-xs font-medium text-[#E8DFD6]">Branch Overview</p>
-            <div className="mt-2 grid grid-cols-3 gap-4 text-white">
-              <div>
-                <p className="text-xl font-bold tabular-nums">{notices.length}</p>
-                <p className="text-xs text-white/80">Thu Thar</p>
+        {/* Official KTP Logo Watermark + Branch dinhmun */}
+        <div className="lg:col-span-6 min-w-0 rounded-2xl overflow-hidden border border-hairline bg-subtle text-ink relative flex flex-col justify-between p-5 sm:p-6 md:p-7 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+          <div className="absolute inset-0 flex items-center justify-center p-6 pointer-events-none select-none overflow-hidden">
+            <img
+              src={OFFICIAL_KTP_LOGO}
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="w-56 h-56 md:w-72 md:h-72 object-contain opacity-[0.11]"
+            />
+          </div>
+
+          <div className="relative z-10 flex items-center justify-between gap-4">
+            <h2 className="text-lg md:text-xl font-extrabold text-ink">
+              Branch dinhmun
+            </h2>
+
+            {isAuthorizedAdmin && (
+              <button
+                type="button"
+                onClick={() => onNavigate('admin')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface/80 hover:bg-surface border border-hairline text-accent text-xs font-semibold transition-colors min-h-[36px] shrink-0"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>Edit</span>
+              </button>
+            )}
+          </div>
+
+          <div className="relative z-10 mt-5 space-y-3.5">
+            {/* Member zat (Branch pum member zat) */}
+            <div className="rounded-xl bg-surface/85 backdrop-blur-xs border border-hairline p-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-xs font-semibold text-accent-soft">Member zat</p>
+                <p className="text-2xl sm:text-3xl font-extrabold text-ink tabular-nums">
+                  {memberTotal}
+                </p>
               </div>
-              <div>
-                <p className="text-xl font-bold tabular-nums">{groupNews.length}</p>
-                <p className="text-xs text-white/80">Group News</p>
+              <div className="mt-3 pt-3 border-t border-divider grid grid-cols-2 gap-3 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-ink-muted font-medium">Mipa</span>
+                  <span className="font-bold text-ink tabular-nums">
+                    {branchDinhmun.mipa}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-ink-muted font-medium">Hmeichhia</span>
+                  <span className="font-bold text-ink tabular-nums">
+                    {branchDinhmun.hmeichhia}
+                  </span>
+                </div>
               </div>
-              <div>
-                <p className="text-xl font-bold tabular-nums">{hruaitute.length}</p>
-                <p className="text-xs text-white/80">Hruaitute</p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {/* Member boral zat */}
+              <div className="rounded-xl bg-surface/85 backdrop-blur-xs border border-hairline p-4 flex flex-col justify-between">
+                <p className="text-xs font-semibold text-accent-soft">
+                  Member boral zat
+                </p>
+                <p className="mt-2 text-2xl font-extrabold text-ink tabular-nums">
+                  {branchDinhmun.boralZat}
+                </p>
+              </div>
+
+              {/* Innei zat (Biak in hawng/Hmun dang) */}
+              <div className="rounded-xl bg-surface/85 backdrop-blur-xs border border-hairline p-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="text-xs font-semibold text-accent-soft">
+                    Innei zat
+                  </p>
+                  <p className="text-2xl font-extrabold text-ink tabular-nums">
+                    {inneiTotal}
+                  </p>
+                </div>
+                <div className="mt-2.5 pt-2.5 border-t border-divider space-y-1 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-ink-muted">Biak in hawng</span>
+                    <span className="font-bold text-ink tabular-nums">
+                      {branchDinhmun.inneiBiakInHawng}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-ink-muted">Hmun dang</span>
+                    <span className="font-bold text-ink tabular-nums">
+                      {branchDinhmun.inneiHmunDang}
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Featured Program */}
+      {/* HUN RUAT */}
       <section aria-labelledby="featured-program-heading">
         <div className="flex items-center justify-between gap-4 mb-4">
-          <div>
-            <h2 id="featured-program-heading" className="text-xl md:text-2xl font-bold text-[#24140D]">
-              Featured Program
+          <div className="min-w-0">
+            <h2 id="featured-program-heading" className="text-xl md:text-2xl font-bold text-ink">
+              HUN RUAT
             </h2>
-            <p className="text-sm text-[#6E584B]">
-              Highlighted Inkhawm &amp; Fellowship schedule
+            <p className="text-sm text-ink-muted">
+              Inkhawm &amp; Fellowship hun ruat hrang hrangte
             </p>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('programs')}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#4A2C1D] hover:text-[#7A4E33] transition-colors min-h-[44px] whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:text-accent-soft transition-colors min-h-[44px] whitespace-nowrap shrink-0"
           >
             <span>All Programs</span>
             <ArrowRight className="w-4 h-4" />
@@ -175,11 +221,11 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
         </div>
 
         {loading && !featuredProgram ? (
-          <div className="bg-white border border-[#E6DDD3] rounded-2xl p-6 animate-pulse h-44" />
+          <div className="bg-surface border border-hairline rounded-2xl p-6 animate-pulse h-44" />
         ) : featuredProgram ? (
           <ProgramCard program={featuredProgram} />
         ) : (
-          <div className="bg-white border border-[#E6DDD3] rounded-2xl p-6 text-sm text-[#6E584B]">
+          <div className="bg-surface border border-hairline rounded-2xl p-6 text-sm text-ink-muted">
             No featured program scheduled yet. Check Inkhawm Hun Ruat for upcoming programs.
           </div>
         )}
@@ -188,16 +234,16 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
       {/* BRANCH THU THAR Preview */}
       <section aria-labelledby="home-notices-heading">
         <div className="flex items-center justify-between gap-4 mb-4">
-          <div>
-            <h2 id="home-notices-heading" className="text-xl md:text-2xl font-bold text-[#24140D]">
+          <div className="min-w-0">
+            <h2 id="home-notices-heading" className="text-xl md:text-2xl font-bold text-ink">
               BRANCH THU THAR
             </h2>
-            <p className="text-sm text-[#6E584B]">Latest announcements from the branch</p>
+            <p className="text-sm text-ink-muted">Branch thu thar hrang hrangte</p>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('notices')}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#4A2C1D] hover:text-[#7A4E33] transition-colors min-h-[44px] whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:text-accent-soft transition-colors min-h-[44px] whitespace-nowrap shrink-0"
           >
             <span>View All</span>
             <ArrowRight className="w-4 h-4" />
@@ -207,11 +253,14 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
         {loading && latestNotices.length === 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="bg-white border border-[#E6DDD3] rounded-2xl p-5 h-56 animate-pulse" />
+              <div
+                key={i}
+                className="bg-surface border border-hairline rounded-2xl p-5 h-56 animate-pulse"
+              />
             ))}
           </div>
         ) : latestNotices.length === 0 ? (
-          <div className="bg-white border border-[#E6DDD3] rounded-2xl p-6 text-sm text-[#6E584B]">
+          <div className="bg-surface border border-hairline rounded-2xl p-6 text-sm text-ink-muted">
             No branch notices posted yet.
           </div>
         ) : (
@@ -221,11 +270,11 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
               return (
                 <article
                   key={notice.id}
-                  className="bg-white border border-[#E6DDD3] rounded-2xl overflow-hidden flex flex-col justify-between shadow-[0_1px_3px_rgba(74,44,29,0.04)]"
+                  className="bg-surface border border-hairline rounded-2xl overflow-hidden flex flex-col justify-between shadow-[0_1px_3px_rgba(0,0,0,0.04)] min-w-0"
                 >
                   <div>
                     {notice.photoUrl && (
-                      <div className="relative aspect-[4/3] bg-[#F3EDE6] overflow-hidden group">
+                      <div className="relative aspect-[4/3] bg-subtle overflow-hidden group">
                         <button
                           type="button"
                           onClick={() =>
@@ -267,13 +316,13 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                     )}
 
                     <div className="p-5">
-                      <p className="text-xs font-medium text-[#6E584B] tabular-nums">
-                        {displayDate || 'Branch Notice'}
+                      <p className="text-xs font-medium text-ink-muted tabular-nums">
+                        {displayDate || 'Branch News'}
                       </p>
-                      <h3 className="mt-1.5 text-base font-bold text-[#24140D] leading-snug">
+                      <h3 className="mt-1.5 text-base font-bold text-ink leading-snug">
                         {notice.title}
                       </h3>
-                      <p className="mt-2 text-sm text-[#6E584B] line-clamp-3 leading-relaxed">
+                      <p className="mt-2 text-sm text-ink-muted line-clamp-3 leading-relaxed">
                         {notice.description}
                       </p>
                     </div>
@@ -283,7 +332,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onNavigate('notices')}
-                      className="text-xs font-semibold text-[#4A2C1D] hover:text-[#7A4E33] inline-flex items-center gap-1 min-h-[36px]"
+                      className="text-xs font-semibold text-accent hover:text-accent-soft inline-flex items-center gap-1 min-h-[36px]"
                     >
                       <span>Read notice</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -296,81 +345,50 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
         )}
       </section>
 
-      {/* Branch Social Platforms & Quick Links */}
+      {/* Branch Social Platforms (YouTube & Instagram) */}
       <section aria-labelledby="social-platforms-heading">
         <div className="flex items-center justify-between gap-4 mb-4">
-          <div>
-            <h2 id="social-platforms-heading" className="text-xl md:text-2xl font-bold text-[#24140D]">
+          <div className="min-w-0">
+            <h2 id="social-platforms-heading" className="text-xl md:text-2xl font-bold text-ink">
               Branch Social Platforms
             </h2>
-            <p className="text-sm text-[#6E584B]">
+            <p className="text-sm text-ink-muted">
               Connect with Republic Veng Branch KTP online
             </p>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('hruaitute')}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#4A2C1D] hover:text-[#7A4E33] transition-colors min-h-[44px] whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:text-accent-soft transition-colors min-h-[44px] whitespace-nowrap shrink-0"
           >
             <Users className="w-4 h-4" />
             <span>Hruaitute</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {SOCIAL_PLATFORMS.map((platform) => {
             const Icon = platform.icon;
-            if (!platform.url) {
-              return (
-                <button
-                  key={platform.name}
-                  type="button"
-                  onClick={() => void handleCopyShareLink()}
-                  className="text-left bg-white border border-[#E6DDD3] rounded-2xl p-5 hover:border-[#7A4E33] transition-colors flex flex-col justify-between gap-3 shadow-[0_1px_3px_rgba(74,44,29,0.04)]"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-xl bg-[#F3EDE6] text-[#4A2C1D] flex items-center justify-center">
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    {copiedAppLink ? (
-                      <Check className="w-4 h-4 text-[#4A2C1D]" />
-                    ) : (
-                      <Copy className="w-4 h-4 text-[#6E584B]" />
-                    )}
-                  </div>
-                  <div>
-                    <h3 className="text-base font-bold text-[#24140D]">{platform.name}</h3>
-                    <p className="text-xs font-medium text-[#7A4E33] mt-0.5">
-                      {copiedAppLink ? 'Link copied to clipboard' : platform.handle}
-                    </p>
-                    <p className="text-xs text-[#6E584B] mt-1.5 leading-relaxed">
-                      {platform.description}
-                    </p>
-                  </div>
-                </button>
-              );
-            }
-
             return (
               <a
                 key={platform.name}
                 href={platform.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-white border border-[#E6DDD3] rounded-2xl p-5 hover:border-[#7A4E33] transition-colors flex flex-col justify-between gap-3 shadow-[0_1px_3px_rgba(74,44,29,0.04)]"
+                className="bg-surface border border-hairline rounded-2xl p-5 hover:border-accent-soft transition-colors flex flex-col justify-between gap-3 shadow-[0_1px_3px_rgba(0,0,0,0.04)] min-w-0"
               >
                 <div className="flex items-center justify-between">
-                  <div className="w-10 h-10 rounded-xl bg-[#F3EDE6] text-[#4A2C1D] flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-subtle text-accent flex items-center justify-center">
                     <Icon className="w-5 h-5" />
                   </div>
-                  <ExternalLink className="w-4 h-4 text-[#6E584B]" />
+                  <ExternalLink className="w-4 h-4 text-ink-muted" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-[#24140D]">{platform.name}</h3>
-                  <p className="text-xs font-medium text-[#7A4E33] mt-0.5 truncate">
+                  <h3 className="text-base font-bold text-ink">{platform.name}</h3>
+                  <p className="text-xs font-medium text-accent-soft mt-0.5 truncate">
                     {platform.handle}
                   </p>
-                  <p className="text-xs text-[#6E584B] mt-1.5 leading-relaxed">
+                  <p className="text-xs text-ink-muted mt-1.5 leading-relaxed">
                     {platform.description}
                   </p>
                 </div>

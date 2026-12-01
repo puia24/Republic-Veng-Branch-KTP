@@ -48,12 +48,12 @@ export interface ProgramDoc {
   venue?: string;
   hruaitu?: string;
   tantu?: string;
+  tawngtairual?: string;
   speakerRole?: string;
   thusawitu?: string;
   thupui?: string;
   miHlatePualaTawngtai?: string;
   bibleChhiarRualHruaitu?: string;
-  specialItem?: string;
   extraChanvos?: unknown;
   notePawimawh?: string;
   featured?: boolean;
@@ -88,6 +88,30 @@ export interface AuthorizedAdminDoc {
   label?: string;
 }
 
+export interface BranchDinhmunDoc {
+  mipa: number;
+  hmeichhia: number;
+  boralZat: number;
+  inneiBiakInHawng: number;
+  inneiHmunDang: number;
+  updatedAt?: unknown;
+}
+
+export type ThemeOption =
+  | 'system'
+  | 'brown_bear'
+  | 'dark_espresso'
+  | 'ktp_sky'
+  | 'warm_olive';
+
+export interface NotificationPreferences {
+  enabled: boolean;
+  branchNews: boolean;
+  groupNews: boolean;
+  programs: boolean;
+  favoriteGroup: 'All' | KtpGroupName;
+}
+
 export type AppTab =
   | 'home'
   | 'notices'
@@ -95,6 +119,7 @@ export type AppTab =
   | 'programs'
   | 'hruaitute'
   | 'nun_tuihalte_tan'
+  | 'settings'
   | 'admin';
 
 export function normalizeGroupName(raw?: string): KtpGroupName | string {

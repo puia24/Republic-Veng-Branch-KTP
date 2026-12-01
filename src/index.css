@@ -1,24 +1,87 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-hairline: var(--border-hairline);
+  --color-divider: var(--border-divider);
+  --color-accent: var(--bear-primary);
+  --color-accent-hover: var(--bear-hover);
+  --color-accent-soft: var(--bear-accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-ink: var(--ink-primary);
+  --color-ink-muted: var(--ink-muted);
+}
 
 @layer base {
-  :root {
+  :root,
+  [data-theme="brown_bear"] {
     --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
     --bg-canvas: #FAF7F4;
     --bg-surface: #FFFFFF;
     --bg-subtle: #F3EDE6;
     --border-hairline: #E6DDD3;
+    --border-divider: #F0E8DF;
     --bear-primary: #4A2C1D;
     --bear-hover: #3B2216;
     --bear-accent: #7A4E33;
+    --accent-fg: #FFFFFF;
     --ink-primary: #24140D;
     --ink-muted: #6E584B;
   }
 
-  html {
+  .dark,
+  [data-theme="dark_espresso"] {
+    --bg-canvas: #140E0A;
+    --bg-surface: #201712;
+    --bg-subtle: #2B2019;
+    --border-hairline: #3C2D24;
+    --border-divider: #2F231C;
+    --bear-primary: #D4A373;
+    --bear-hover: #E2B68B;
+    --bear-accent: #C79263;
+    --accent-fg: #1A100B;
+    --ink-primary: #F7F1EB;
+    --ink-muted: #B8A496;
+  }
+
+  [data-theme="ktp_sky"] {
+    --bg-canvas: #F3F8FE;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #E6F0FC;
+    --border-hairline: #CFE0F5;
+    --border-divider: #E6F0FC;
+    --bear-primary: #1F4E8C;
+    --bear-hover: #173B6B;
+    --bear-accent: #3A72B8;
+    --accent-fg: #FFFFFF;
+    --ink-primary: #102138;
+    --ink-muted: #4E6480;
+  }
+
+  [data-theme="warm_olive"] {
+    --bg-canvas: #F4F7F3;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #E8EFE5;
+    --border-hairline: #D2DFCD;
+    --border-divider: #E7EFE4;
+    --bear-primary: #2D4F38;
+    --bear-hover: #213B2A;
+    --bear-accent: #497556;
+    --accent-fg: #FFFFFF;
+    --ink-primary: #16241B;
+    --ink-muted: #53685A;
+  }
+
+  html,
+  body {
     font-family: var(--font-body);
     background-color: var(--bg-canvas);
     color: var(--ink-primary);
+    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -39,7 +102,6 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Clean custom scrollbar for horizontal group filters */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

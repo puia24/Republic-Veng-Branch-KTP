@@ -27,22 +27,22 @@ export const NoticesView: React.FC<NoticesViewProps> = ({ onZoomPhoto }) => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-[#24140D]">
+          <h1 className="text-2xl md:text-3xl font-bold text-ink">
             BRANCH THU THAR
           </h1>
-          <p className="mt-1 text-sm text-[#6E584B]">
-            Official notices, announcements, and branch updates
+          <p className="mt-1 text-sm text-ink-muted">
+            Branch thu thar hrang hrangte
           </p>
         </div>
 
         <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-[#6E584B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search notices..."
-            className="w-full rounded-xl border border-[#E6DDD3] bg-white pl-10 pr-4 py-2.5 text-sm text-[#24140D] placeholder:text-[#9A8578] focus:outline-none focus:ring-2 focus:ring-[#4A2C1D]/25 min-h-[44px]"
+            className="w-full rounded-xl border border-hairline bg-surface pl-10 pr-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/70 focus:outline-none focus:ring-2 focus:ring-accent/25 min-h-[44px]"
           />
         </div>
       </div>
@@ -50,11 +50,11 @@ export const NoticesView: React.FC<NoticesViewProps> = ({ onZoomPhoto }) => {
       {loading && notices.length === 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="bg-white border border-[#E6DDD3] rounded-2xl p-6 h-56 animate-pulse" />
+            <div key={i} className="bg-surface border border-hairline rounded-2xl p-6 h-56 animate-pulse" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="bg-white border border-[#E6DDD3] rounded-2xl p-8 text-center text-sm text-[#6E584B]">
+        <div className="bg-surface border border-hairline rounded-2xl p-8 text-center text-sm text-ink-muted">
           {query ? 'No notices match your search.' : 'No branch notices available yet.'}
         </div>
       ) : (
@@ -64,10 +64,10 @@ export const NoticesView: React.FC<NoticesViewProps> = ({ onZoomPhoto }) => {
             return (
               <article
                 key={notice.id}
-                className="bg-white border border-[#E6DDD3] rounded-2xl overflow-hidden flex flex-col shadow-[0_1px_3px_rgba(74,44,29,0.04)]"
+                className="bg-surface border border-hairline rounded-2xl overflow-hidden flex flex-col shadow-[0_1px_3px_rgba(0,0,0,0.04)]"
               >
                 {notice.photoUrl && (
-                  <div className="relative bg-[#F3EDE6] aspect-[16/10] overflow-hidden group">
+                  <div className="relative bg-subtle aspect-[16/10] overflow-hidden group">
                     <button
                       type="button"
                       onClick={() => onZoomPhoto(notice.photoUrl!, notice.title, displayDate)}
@@ -103,13 +103,13 @@ export const NoticesView: React.FC<NoticesViewProps> = ({ onZoomPhoto }) => {
                 )}
 
                 <div className="p-5 md:p-6 flex-1 flex flex-col">
-                  <p className="text-xs font-medium text-[#6E584B] tabular-nums">
-                    Branch Thu Thar · {displayDate || 'Recent'}
+                  <p className="text-xs font-medium text-ink-muted tabular-nums">
+                    Branch News · {displayDate || 'Recent'}
                   </p>
-                  <h2 className="mt-1.5 text-lg md:text-xl font-bold text-[#24140D]">
+                  <h2 className="mt-1.5 text-lg md:text-xl font-bold text-ink">
                     {notice.title}
                   </h2>
-                  <p className="mt-3 text-sm md:text-[15px] text-[#4A2C1D] whitespace-pre-line leading-relaxed">
+                  <p className="mt-3 text-sm md:text-[15px] text-ink whitespace-pre-line leading-relaxed">
                     {notice.description}
                   </p>
                 </div>

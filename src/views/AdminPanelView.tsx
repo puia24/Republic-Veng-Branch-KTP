@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { signInWithPopup, signOut } from 'firebase/auth';
 import {
   addDoc,
@@ -6,6 +6,7 @@ import {
   deleteDoc,
   doc,
   serverTimestamp,
+  setDoc,
   updateDoc,
 } from 'firebase/firestore';
 import {
@@ -15,6 +16,7 @@ import {
   LogIn,
   LogOut,
   Plus,
+  Save,
   ShieldCheck,
   Trash2,
   X,
@@ -51,15 +53,74 @@ type AdminSection =
   | 'programs'
   | 'hruaitute'
   | 'nun_tuihalte_tan'
+  | 'group_stats'
   | 'authorized_admins';
 
 const ADMIN_TABS: { key: AdminSection; label: string }[] = [
-  { key: 'notices', label: 'Branch Thu Thar' },
+  { key: 'notices', label: 'Branch News' },
   { key: 'group_news', label: 'Group News' },
   { key: 'programs', label: 'Inkhawm Hun Ruat' },
   { key: 'hruaitute', label: 'Hruaitute' },
-  { key: 'nun_tuihalte_tan', label: 'Nun tuihalte tan' },
+  { key: 'nun_tuihalte_tan', label: 'Nun Tuihalte Tan' },
+  { key: 'group_stats', label: 'Branch Dinhmun' },
   { key: 'authorized_admins', label: 'Authorized Admins' },
+];
+
+const MIZO_WEEKDAYS = [
+  'Pathianni',
+  'Thawhtanni',
+  'Thawhlehni',
+  'Nilaini',
+  'Ningani',
+  'Zirtawpni',
+  'Inrinni',
+];
+
+const MONTH_SHORT = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+function formatMizoDate(d: Date): string {
+  const weekday = MIZO_WEEKDAYS[d.getDay()];
+  const day = d.getDate();
+  const month = MONTH_SHORT[d.getMonth()];
+  const year = d.getFullYear();
+  return `${weekday}, ${day} ${month} ${year}`;
+}
+
+function getUpcomingDateOptions(daysAhead = 60): string[] {
+  const today = new Date();
+  const list: string[] = [];
+  for (let i = 0; i < daysAhead; i++) {
+    const dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+    list.push(formatMizoDate(dt));
+  }
+  return list;
+}
+
+const PROGRAM_TIME_OPTIONS = [
+  '6:00 AM',
+  '6:30 AM',
+  '10:00 AM',
+  '1:00 PM',
+  '1:30 PM',
+  '2:00 PM',
+  '6:00 PM',
+  '6:30 PM',
+  '7:00 PM',
+  '7:30 PM',
+  '8:00 PM',
 ];
 
 export const AdminPanelView: React.FC = () => {
@@ -73,6 +134,7 @@ export const AdminPanelView: React.FC = () => {
     programs,
     hruaitute,
     nunTuihalteTan,
+    branchDinhmun,
     authorizedAdmins,
   } = useKtpData();
 
@@ -115,18 +177,21 @@ export const AdminPanelView: React.FC = () => {
     venue: '',
     hruaitu: '',
     tantu: '',
-    speakerRole: 'Thusawitu',
+    tawngtairual: '',
+    speakerRole: 'Thuhriltu',
     thusawitu: '',
     thupui: '',
     miHlatePualaTawngtai: '',
     bibleChhiarRualHruaitu: '',
-    specialItem: '',
     extraChanvos: [] as ExtraChanvoItem[],
     notePawimawh: '',
     featured: false,
     sortOrder: 1,
   });
   const [showProgramForm, setShowProgramForm] = useState(false);
+  const [customDateMode, setCustomDateMode] = useState(false);
+  const [customTimeMode, setCustomTimeMode] = useState(false);
+  const [programFormError, setProgramFormError] = useState<string | null>(null);
 
   // Hruaitute Form State
   const [editingLeaderId, setEditingLeaderId] = useState<string | null>(null);
@@ -153,6 +218,25 @@ export const AdminPanelView: React.FC = () => {
     sortOrder: 1,
   });
   const [showCareForm, setShowCareForm] = useState(false);
+
+  // Branch Dinhmun State
+  const [dinhmunDraft, setDinhmunDraft] = useState({
+    mipa: 0,
+    hmeichhia: 0,
+    boralZat: 0,
+    inneiBiakInHawng: 0,
+    inneiHmunDang: 0,
+  });
+
+  useEffect(() => {
+    setDinhmunDraft({
+      mipa: branchDinhmun.mipa || 0,
+      hmeichhia: branchDinhmun.hmeichhia || 0,
+      boralZat: branchDinhmun.boralZat || 0,
+      inneiBiakInHawng: branchDinhmun.inneiBiakInHawng || 0,
+      inneiHmunDang: branchDinhmun.inneiHmunDang || 0,
+    });
+  }, [branchDinhmun]);
 
   // Authorized Admin Form State
   const [adminEmail, setAdminEmail] = useState('');
@@ -234,7 +318,13 @@ export const AdminPanelView: React.FC = () => {
     try {
       const payload = {
         title: noticeForm.title.trim(),
-        date: noticeForm.date.trim() || new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+        date:
+          noticeForm.date.trim() ||
+          new Date().toLocaleDateString('en-IN', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          }),
         description: noticeForm.description.trim(),
         photoUrl: noticeForm.photoUrl.trim(),
         updatedAt: serverTimestamp(),
@@ -297,7 +387,13 @@ export const AdminPanelView: React.FC = () => {
       const payload = {
         groupName: groupNewsForm.groupName,
         title: groupNewsForm.title.trim(),
-        date: groupNewsForm.date.trim() || new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+        date:
+          groupNewsForm.date.trim() ||
+          new Date().toLocaleDateString('en-IN', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          }),
         description: groupNewsForm.description.trim(),
         photoUrl: groupNewsForm.photoUrl.trim(),
         updatedAt: serverTimestamp(),
@@ -325,22 +421,28 @@ export const AdminPanelView: React.FC = () => {
   };
 
   // --- PROGRAM HANDLERS ---
+  const dateDropdownOptions = getUpcomingDateOptions(60);
+
   const openNewProgram = () => {
+    const defaultDate = dateDropdownOptions[0] || formatMizoDate(new Date());
     setEditingProgramId(null);
+    setProgramFormError(null);
+    setCustomDateMode(false);
+    setCustomTimeMode(false);
     setProgramForm({
       title: '',
       category: 'Inkhawm',
-      date: '',
-      time: '',
+      date: defaultDate,
+      time: '7:00 PM',
       venue: '',
       hruaitu: '',
       tantu: '',
-      speakerRole: 'Thusawitu',
+      tawngtairual: '',
+      speakerRole: 'Thuhriltu',
       thusawitu: '',
       thupui: '',
       miHlatePualaTawngtai: '',
       bibleChhiarRualHruaitu: '',
-      specialItem: '',
       extraChanvos: [],
       notePawimawh: '',
       featured: false,
@@ -350,22 +452,41 @@ export const AdminPanelView: React.FC = () => {
   };
 
   const openEditProgram = (p: ProgramDoc) => {
+    const isFellowship = p.category.toLowerCase().includes('fellowship');
+    const normalizedExtras = normalizeExtraChanvos(p.extraChanvos);
+    const existingTawngtairual =
+      p.tawngtairual?.trim() ||
+      normalizedExtras.find((ec) => ec.role.trim().toLowerCase() === 'tawngtairual')?.name ||
+      '';
+    const filteredExtras = normalizedExtras.filter(
+      (ec) => ec.role.trim().toLowerCase() !== 'tawngtairual'
+    );
+    const existingDate = p.date || '';
+    const existingTime = p.time || '';
+    const existingSpeakerRole =
+      !p.speakerRole?.trim() || p.speakerRole.trim().toLowerCase() === 'thusawitu'
+        ? 'Thuhriltu'
+        : p.speakerRole.trim();
+
     setEditingProgramId(p.id);
+    setProgramFormError(null);
+    setCustomDateMode(Boolean(existingDate && !dateDropdownOptions.includes(existingDate)));
+    setCustomTimeMode(Boolean(existingTime && !PROGRAM_TIME_OPTIONS.includes(existingTime)));
     setProgramForm({
-      title: p.title,
-      category: p.category.toLowerCase().includes('fellowship') ? 'Fellowship' : 'Inkhawm',
-      date: p.date,
-      time: p.time || '',
+      title: p.title || '',
+      category: isFellowship ? 'Fellowship' : 'Inkhawm',
+      date: existingDate || dateDropdownOptions[0] || '',
+      time: existingTime,
       venue: p.venue || '',
       hruaitu: p.hruaitu || '',
       tantu: p.tantu || '',
-      speakerRole: p.speakerRole || 'Thusawitu',
+      tawngtairual: existingTawngtairual,
+      speakerRole: isFellowship ? 'Hun Hmangtu' : existingSpeakerRole,
       thusawitu: p.thusawitu || '',
       thupui: p.thupui || '',
       miHlatePualaTawngtai: p.miHlatePualaTawngtai || '',
       bibleChhiarRualHruaitu: p.bibleChhiarRualHruaitu || '',
-      specialItem: p.specialItem || '',
-      extraChanvos: normalizeExtraChanvos(p.extraChanvos),
+      extraChanvos: filteredExtras,
       notePawimawh: p.notePawimawh || '',
       featured: Boolean(p.featured),
       sortOrder: p.sortOrder ?? 1,
@@ -375,47 +496,124 @@ export const AdminPanelView: React.FC = () => {
 
   const saveProgram = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!programForm.title.trim() || !programForm.date.trim()) {
-      flashStatus('err', 'Program title and date are required.');
+    setProgramFormError(null);
+    const cleanedDate = programForm.date.trim();
+    if (!cleanedDate) {
+      const msg = 'Date thlan tur a ni (Date is required).';
+      setProgramFormError(msg);
+      flashStatus('err', msg);
       return;
     }
+
+    const isFellowship = programForm.category === 'Fellowship';
+    const cleanSortOrder = Number.isFinite(Number(programForm.sortOrder))
+      ? Number(programForm.sortOrder)
+      : 0;
+
+    const cleanExtraChanvos = isFellowship
+      ? []
+      : programForm.extraChanvos
+          .filter((item) => item.role.trim() || item.name.trim())
+          .map((item) => ({
+            role: item.role.trim(),
+            name: item.name.trim(),
+          }));
+
+    const primaryPayload: Record<string, unknown> = isFellowship
+      ? {
+          title: '',
+          category: 'Fellowship',
+          date: cleanedDate,
+          time: '',
+          venue: programForm.venue.trim(),
+          hruaitu: programForm.hruaitu.trim(),
+          tantu: programForm.tantu.trim(),
+          tawngtairual: programForm.tawngtairual.trim(),
+          speakerRole: 'Hun Hmangtu',
+          thusawitu: programForm.thusawitu.trim(),
+          thupui: programForm.thupui.trim(),
+          miHlatePualaTawngtai: '',
+          bibleChhiarRualHruaitu: '',
+          extraChanvos: [],
+          notePawimawh: programForm.notePawimawh.trim(),
+          featured: Boolean(programForm.featured),
+          sortOrder: cleanSortOrder,
+        }
+      : {
+          title: programForm.title.trim(),
+          category: 'Inkhawm',
+          date: cleanedDate,
+          time: programForm.time.trim(),
+          venue: programForm.venue.trim(),
+          hruaitu: programForm.hruaitu.trim(),
+          tantu: programForm.tantu.trim(),
+          speakerRole: programForm.speakerRole.trim() || 'Thuhriltu',
+          thusawitu: programForm.thusawitu.trim(),
+          thupui: programForm.thupui.trim(),
+          miHlatePualaTawngtai: programForm.miHlatePualaTawngtai.trim(),
+          bibleChhiarRualHruaitu: programForm.bibleChhiarRualHruaitu.trim(),
+          extraChanvos: cleanExtraChanvos,
+          notePawimawh: programForm.notePawimawh.trim(),
+          featured: Boolean(programForm.featured),
+          sortOrder: cleanSortOrder,
+        };
+
+    const writeDocPayload = async (payloadToWrite: Record<string, unknown>) => {
+      if (editingProgramId) {
+        await updateDoc(doc(db, 'programs', editingProgramId), payloadToWrite);
+      } else {
+        await addDoc(collection(db, 'programs'), payloadToWrite);
+      }
+    };
+
     setSaving(true);
     try {
-      const payload = {
-        title: programForm.title.trim(),
-        category: programForm.category,
-        date: programForm.date.trim(),
-        time: programForm.time.trim(),
-        venue: programForm.venue.trim(),
-        hruaitu: programForm.hruaitu.trim(),
-        tantu: programForm.tantu.trim(),
-        speakerRole: programForm.speakerRole.trim(),
-        thusawitu: programForm.thusawitu.trim(),
-        thupui: programForm.thupui.trim(),
-        miHlatePualaTawngtai: programForm.miHlatePualaTawngtai.trim(),
-        bibleChhiarRualHruaitu: programForm.bibleChhiarRualHruaitu.trim(),
-        specialItem: programForm.specialItem.trim(),
-        extraChanvos: programForm.extraChanvos.filter(
-          (item) => item.role.trim() || item.name.trim()
-        ),
-        notePawimawh: programForm.notePawimawh.trim(),
-        featured: programForm.featured,
-        sortOrder: Number(programForm.sortOrder) || 0,
-      };
-      if (editingProgramId) {
-        await updateDoc(doc(db, 'programs', editingProgramId), payload);
-        flashStatus('ok', 'Program updated.');
-      } else {
-        await addDoc(collection(db, 'programs'), payload);
-        flashStatus('ok', 'Program added.');
-      }
+      await writeDocPayload(primaryPayload);
+      flashStatus('ok', editingProgramId ? 'Programme updated.' : 'Programme saved.');
       setShowProgramForm(false);
     } catch (err) {
-      reportWriteError(
+      const errMsg = err instanceof Error ? err.message : String(err);
+      // Fallback for strict existing Android Firestore rules that may disallow unknown keys
+      // (such as `tawngtairual`) or require a non-empty `title`.
+      if (errMsg.toLowerCase().includes('permission')) {
+        try {
+          const fallbackPayload: Record<string, unknown> = {
+            ...primaryPayload,
+            title:
+              (primaryPayload.title as string) ||
+              (isFellowship ? 'Fellowship' : 'Inkhawm'),
+          };
+          if (isFellowship) {
+            const tawngtairualText = programForm.tawngtairual.trim();
+            delete fallbackPayload.tawngtairual;
+            fallbackPayload.extraChanvos = tawngtairualText
+              ? [{ role: 'Tawngtairual', name: tawngtairualText }]
+              : [];
+          }
+          await writeDocPayload(fallbackPayload);
+          flashStatus('ok', editingProgramId ? 'Programme updated.' : 'Programme saved.');
+          setShowProgramForm(false);
+          return;
+        } catch (fallbackErr) {
+          const info = buildFirestoreErrorInfo(
+            fallbackErr,
+            editingProgramId ? OperationType.UPDATE : OperationType.CREATE,
+            editingProgramId ? `programs/${editingProgramId}` : 'programs'
+          );
+          console.error('Firestore Write Error:', JSON.stringify(info));
+          setProgramFormError(`Save failed: ${info.error}`);
+          flashStatus('err', `Permission or save error on programs: ${info.error}`);
+          return;
+        }
+      }
+      const info = buildFirestoreErrorInfo(
         err,
         editingProgramId ? OperationType.UPDATE : OperationType.CREATE,
         editingProgramId ? `programs/${editingProgramId}` : 'programs'
       );
+      console.error('Firestore Write Error:', JSON.stringify(info));
+      setProgramFormError(`Save failed: ${info.error}`);
+      flashStatus('err', `Save error on programs: ${info.error}`);
     } finally {
       setSaving(false);
     }
@@ -551,6 +749,34 @@ export const AdminPanelView: React.FC = () => {
     }
   };
 
+  // --- BRANCH DINHMUN HANDLERS ---
+  const saveBranchDinhmun = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await setDoc(
+        doc(db, 'group_stats', 'branch_dinhmun'),
+        {
+          mipa: Math.max(0, Math.floor(Number(dinhmunDraft.mipa) || 0)),
+          hmeichhia: Math.max(0, Math.floor(Number(dinhmunDraft.hmeichhia) || 0)),
+          boralZat: Math.max(0, Math.floor(Number(dinhmunDraft.boralZat) || 0)),
+          inneiBiakInHawng: Math.max(
+            0,
+            Math.floor(Number(dinhmunDraft.inneiBiakInHawng) || 0)
+          ),
+          inneiHmunDang: Math.max(0, Math.floor(Number(dinhmunDraft.inneiHmunDang) || 0)),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      flashStatus('ok', 'Branch dinhmun saved.');
+    } catch (err) {
+      reportWriteError(err, OperationType.WRITE, 'group_stats/branch_dinhmun');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   // --- AUTHORIZED ADMINS HANDLERS ---
   const addAuthorizedAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -577,9 +803,9 @@ export const AdminPanelView: React.FC = () => {
 
   if (!authReady) {
     return (
-      <div className="bg-white border border-[#E6DDD3] rounded-2xl p-8 text-center">
-        <Loader2 className="w-6 h-6 animate-spin text-[#4A2C1D] mx-auto" />
-        <p className="mt-2 text-sm text-[#6E584B]">Checking authentication...</p>
+      <div className="bg-surface border border-hairline rounded-2xl p-8 text-center">
+        <Loader2 className="w-6 h-6 animate-spin text-accent mx-auto" />
+        <p className="mt-2 text-sm text-ink-muted">Checking authentication...</p>
       </div>
     );
   }
@@ -587,17 +813,25 @@ export const AdminPanelView: React.FC = () => {
   // Not signed in -> Google Sign-In Gate
   if (!user) {
     return (
-      <div className="max-w-lg mx-auto bg-white border border-[#E6DDD3] rounded-2xl p-6 md:p-8 shadow-[0_1px_3px_rgba(74,44,29,0.04)]">
-        <div className="w-12 h-12 rounded-2xl bg-[#F3EDE6] text-[#4A2C1D] flex items-center justify-center">
-          <ShieldCheck className="w-6 h-6" />
+      <div className="max-w-lg mx-auto bg-surface border border-hairline rounded-2xl p-6 md:p-8 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+        <div className="flex items-center gap-3">
+          <img
+            src="/assets/aistudio/KTP_LOGO_RGB_353e1be9.png"
+            alt="Official KTP Logo"
+            referrerPolicy="no-referrer"
+            className="w-12 h-12 object-contain shrink-0"
+          />
+          <div className="w-10 h-10 rounded-xl bg-subtle text-accent flex items-center justify-center">
+            <ShieldCheck className="w-5 h-5" />
+          </div>
         </div>
-        <h1 className="mt-4 text-2xl font-bold text-[#24140D]">Admin Panel</h1>
-        <p className="mt-2 text-sm text-[#6E584B] leading-relaxed">
-          Sign in with an authorized Google account to manage Branch Thu Thar, Group News, Inkhawm Hun Ruat, Hruaitute, Nun tuihalte tan, and Admin access.
+        <h1 className="mt-4 text-2xl font-bold text-ink">Admin Panel</h1>
+        <p className="mt-2 text-sm text-ink-muted leading-relaxed">
+          Sign in with an authorized Google account to manage Branch News, Group News, Inkhawm Hun Ruat, Hruaitute, Nun Tuihalte Tan, Branch Dinhmun, and Admin access.
         </p>
 
         {statusMessage && statusMessage.type === 'err' && (
-          <div className="mt-4 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs text-[#8B2E2E]">
+          <div className="mt-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 px-4 py-3 text-xs text-red-700 dark:text-red-300">
             {statusMessage.text}
           </div>
         )}
@@ -606,7 +840,7 @@ export const AdminPanelView: React.FC = () => {
           type="button"
           onClick={() => void handleGoogleSignIn()}
           disabled={authLoading}
-          className="mt-6 w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl bg-[#4A2C1D] text-white text-sm font-semibold hover:bg-[#3B2216] transition-colors min-h-[48px] disabled:opacity-60"
+          className="mt-6 w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover transition-colors min-h-[48px] disabled:opacity-60"
         >
           {authLoading ? (
             <Loader2 className="w-4 h-4 animate-spin" />
@@ -622,19 +856,19 @@ export const AdminPanelView: React.FC = () => {
   // Signed in, but not authorized
   if (!isAuthorizedAdmin) {
     return (
-      <div className="max-w-lg mx-auto bg-white border border-[#E6DDD3] rounded-2xl p-6 md:p-8 shadow-[0_1px_3px_rgba(74,44,29,0.04)]">
-        <h1 className="text-2xl font-bold text-[#24140D]">Access Restricted</h1>
-        <p className="mt-2 text-sm text-[#6E584B] leading-relaxed">
-          Signed in as <strong className="text-[#24140D]">{user.email}</strong>. This Google account is not listed in <code className="text-xs bg-[#F3EDE6] px-1.5 py-0.5 rounded">authorized_admins</code>.
+      <div className="max-w-lg mx-auto bg-surface border border-hairline rounded-2xl p-6 md:p-8 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+        <h1 className="text-2xl font-bold text-ink">Access Restricted</h1>
+        <p className="mt-2 text-sm text-ink-muted leading-relaxed">
+          Signed in as <strong className="text-ink">{user.email}</strong>. This Google account is not listed in <code className="text-xs bg-subtle px-1.5 py-0.5 rounded">authorized_admins</code>.
         </p>
-        <p className="mt-2 text-xs text-[#6E584B]">
+        <p className="mt-2 text-xs text-ink-muted">
           Ask the Super Admin to add your email, or sign in with an authorized branch account.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <button
             type="button"
             onClick={() => void handleSignOut()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#4A2C1D] text-white text-sm font-semibold hover:bg-[#3B2216] min-h-[44px]"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover min-h-[44px]"
           >
             <LogOut className="w-4 h-4" />
             <span>Sign Out</span>
@@ -660,7 +894,7 @@ export const AdminPanelView: React.FC = () => {
           <button
             type="button"
             onClick={() => setConfirmDeleteId(null)}
-            className="px-2.5 py-1.5 rounded-lg border border-[#E6DDD3] bg-white text-xs font-medium text-[#6E584B] min-h-[36px]"
+            className="px-2.5 py-1.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink-muted min-h-[36px]"
           >
             Cancel
           </button>
@@ -671,7 +905,7 @@ export const AdminPanelView: React.FC = () => {
       <button
         type="button"
         onClick={() => setConfirmDeleteId(key)}
-        className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[#E6DDD3] text-[#8B2E2E] hover:bg-red-50 transition-colors"
+        className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-hairline text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
         aria-label="Delete item"
       >
         <Trash2 className="w-4 h-4" />
@@ -682,12 +916,12 @@ export const AdminPanelView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header Bar */}
-      <div className="bg-white border border-[#E6DDD3] rounded-2xl p-5 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-surface border border-hairline rounded-2xl p-5 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-[#7A4E33]">
+          <p className="text-xs font-semibold text-accent-soft">
             {isSuperAdmin ? 'Super Admin' : 'Authorized Admin'} · {user.email}
           </p>
-          <h1 className="mt-0.5 text-2xl font-bold text-[#24140D]">
+          <h1 className="mt-0.5 text-2xl font-bold text-ink">
             Branch Admin Console
           </h1>
         </div>
@@ -695,7 +929,7 @@ export const AdminPanelView: React.FC = () => {
         <button
           type="button"
           onClick={() => void handleSignOut()}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] text-[#4A2C1D] text-sm font-semibold hover:bg-[#F3EDE6] transition-colors min-h-[44px] self-start sm:self-auto"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-hairline bg-canvas text-ink text-sm font-semibold hover:bg-subtle transition-colors min-h-[44px] self-start sm:self-auto"
         >
           <LogOut className="w-4 h-4" />
           <span>Sign Out</span>
@@ -706,12 +940,12 @@ export const AdminPanelView: React.FC = () => {
         <div
           className={`rounded-xl px-4 py-3 text-sm font-medium flex items-center justify-between gap-3 border ${
             statusMessage.type === 'ok'
-              ? 'bg-[#F3EDE6] border-[#D6C8BA] text-[#24140D]'
-              : 'bg-red-50 border-red-200 text-[#8B2E2E]'
+              ? 'bg-subtle border-hairline text-ink'
+              : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
           }`}
         >
           <span className="flex items-center gap-2">
-            {statusMessage.type === 'ok' && <Check className="w-4 h-4 text-[#4A2C1D]" />}
+            {statusMessage.type === 'ok' && <Check className="w-4 h-4 text-accent" />}
             {statusMessage.text}
           </span>
           <button
@@ -726,7 +960,7 @@ export const AdminPanelView: React.FC = () => {
       )}
 
       {/* Admin Collection Tabs */}
-      <div className="flex items-center gap-1.5 p-1.5 bg-[#F3EDE6] border border-[#E6DDD3] rounded-xl overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-1.5 p-1.5 bg-subtle border border-hairline rounded-xl overflow-x-auto no-scrollbar">
         {ADMIN_TABS.map((tab) => {
           const active = activeTab === tab.key;
           return (
@@ -739,8 +973,8 @@ export const AdminPanelView: React.FC = () => {
               }}
               className={`px-4 py-2 rounded-lg text-xs md:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors min-h-[40px] ${
                 active
-                  ? 'bg-[#4A2C1D] text-white shadow-sm'
-                  : 'text-[#6E584B] hover:text-[#24140D] hover:bg-white/60'
+                  ? 'bg-accent text-accent-fg shadow-sm'
+                  : 'text-ink-muted hover:text-ink hover:bg-surface/60'
               }`}
             >
               {tab.label}
@@ -749,17 +983,17 @@ export const AdminPanelView: React.FC = () => {
         })}
       </div>
 
-      {/* 1. BRANCH THU THAR */}
+      {/* 1. BRANCH NEWS */}
       {activeTab === 'notices' && (
         <div className="space-y-5">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-bold text-[#24140D]">
+            <h2 className="text-lg font-bold text-ink">
               Notices ({notices.length})
             </h2>
             <button
               type="button"
               onClick={openNewNotice}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#4A2C1D] text-white text-sm font-semibold hover:bg-[#3B2216] min-h-[44px]"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover min-h-[44px]"
             >
               <Plus className="w-4 h-4" />
               <span>Add Notice</span>
@@ -769,16 +1003,16 @@ export const AdminPanelView: React.FC = () => {
           {showNoticeForm && (
             <form
               onSubmit={(e) => void saveNotice(e)}
-              className="bg-white border border-[#E6DDD3] rounded-2xl p-5 md:p-6 space-y-4"
+              className="bg-surface border border-hairline rounded-2xl p-5 md:p-6 space-y-4"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-[#24140D]">
-                  {editingNoticeId ? 'Edit Notice' : 'New Branch Thu Thar'}
+                <h3 className="text-base font-bold text-ink">
+                  {editingNoticeId ? 'Edit Notice' : 'New Branch News'}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setShowNoticeForm(false)}
-                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#6E584B] hover:bg-[#F3EDE6]"
+                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-ink-muted hover:bg-subtle"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -786,7 +1020,7 @@ export const AdminPanelView: React.FC = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Title *
                   </label>
                   <input
@@ -794,11 +1028,11 @@ export const AdminPanelView: React.FC = () => {
                     required
                     value={noticeForm.title}
                     onChange={(e) => setNoticeForm({ ...noticeForm, title: e.target.value })}
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Date
                   </label>
                   <input
@@ -806,13 +1040,13 @@ export const AdminPanelView: React.FC = () => {
                     value={noticeForm.date}
                     onChange={(e) => setNoticeForm({ ...noticeForm, date: e.target.value })}
                     placeholder="e.g. 1 Dec 2026"
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                <label className="block text-sm font-semibold text-ink mb-1.5">
                   Description *
                 </label>
                 <textarea
@@ -820,7 +1054,7 @@ export const AdminPanelView: React.FC = () => {
                   rows={4}
                   value={noticeForm.description}
                   onChange={(e) => setNoticeForm({ ...noticeForm, description: e.target.value })}
-                  className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D]"
+                  className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink"
                 />
               </div>
 
@@ -834,14 +1068,14 @@ export const AdminPanelView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowNoticeForm(false)}
-                  className="px-4 py-2.5 rounded-xl border border-[#E6DDD3] text-sm font-semibold text-[#6E584B] min-h-[44px]"
+                  className="px-4 py-2.5 rounded-xl border border-hairline text-sm font-semibold text-ink-muted min-h-[44px]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-[#4A2C1D] text-white text-sm font-semibold hover:bg-[#3B2216] min-h-[44px] disabled:opacity-60"
+                  className="px-5 py-2.5 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover min-h-[44px] disabled:opacity-60"
                 >
                   {saving ? 'Saving...' : editingNoticeId ? 'Update Notice' : 'Publish Notice'}
                 </button>
@@ -853,7 +1087,7 @@ export const AdminPanelView: React.FC = () => {
             {notices.map((n) => (
               <div
                 key={n.id}
-                className="bg-white border border-[#E6DDD3] rounded-2xl p-4 flex items-center justify-between gap-4"
+                className="bg-surface border border-hairline rounded-2xl p-4 flex items-center justify-between gap-4"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   {n.photoUrl && (
@@ -861,14 +1095,14 @@ export const AdminPanelView: React.FC = () => {
                       src={n.photoUrl}
                       alt={n.title}
                       referrerPolicy="no-referrer"
-                      className="w-12 h-12 rounded-xl object-cover border border-[#E6DDD3] shrink-0"
+                      className="w-12 h-12 rounded-xl object-cover border border-hairline shrink-0"
                     />
                   )}
                   <div className="min-w-0">
-                    <p className="text-xs text-[#6E584B] tabular-nums">
+                    <p className="text-xs text-ink-muted tabular-nums">
                       {n.date || formatDisplayDate(n.createdAt)}
                     </p>
-                    <h3 className="text-sm md:text-base font-bold text-[#24140D] truncate">
+                    <h3 className="text-sm md:text-base font-bold text-ink truncate">
                       {n.title}
                     </h3>
                   </div>
@@ -877,7 +1111,7 @@ export const AdminPanelView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => openEditNotice(n)}
-                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[#E6DDD3] text-[#4A2C1D] hover:bg-[#F3EDE6]"
+                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-hairline text-accent hover:bg-subtle"
                     aria-label={`Edit ${n.title}`}
                   >
                     <Edit3 className="w-4 h-4" />
@@ -894,13 +1128,13 @@ export const AdminPanelView: React.FC = () => {
       {activeTab === 'group_news' && (
         <div className="space-y-5">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-bold text-[#24140D]">
+            <h2 className="text-lg font-bold text-ink">
               Group News ({groupNews.length})
             </h2>
             <button
               type="button"
               onClick={openNewGroupNews}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#4A2C1D] text-white text-sm font-semibold hover:bg-[#3B2216] min-h-[44px]"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover min-h-[44px]"
             >
               <Plus className="w-4 h-4" />
               <span>Add Group News</span>
@@ -910,16 +1144,16 @@ export const AdminPanelView: React.FC = () => {
           {showGroupNewsForm && (
             <form
               onSubmit={(e) => void saveGroupNews(e)}
-              className="bg-white border border-[#E6DDD3] rounded-2xl p-5 md:p-6 space-y-4"
+              className="bg-surface border border-hairline rounded-2xl p-5 md:p-6 space-y-4"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-[#24140D]">
+                <h3 className="text-base font-bold text-ink">
                   {editingGroupNewsId ? 'Edit Group News' : 'New Group News'}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setShowGroupNewsForm(false)}
-                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#6E584B] hover:bg-[#F3EDE6]"
+                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-ink-muted hover:bg-subtle"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -927,7 +1161,7 @@ export const AdminPanelView: React.FC = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Group *
                   </label>
                   <select
@@ -935,7 +1169,7 @@ export const AdminPanelView: React.FC = () => {
                     onChange={(e) =>
                       setGroupNewsForm({ ...groupNewsForm, groupName: e.target.value })
                     }
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                   >
                     {KTP_GROUPS.map((g) => (
                       <option key={g} value={g}>
@@ -945,7 +1179,7 @@ export const AdminPanelView: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Title *
                   </label>
                   <input
@@ -953,11 +1187,11 @@ export const AdminPanelView: React.FC = () => {
                     required
                     value={groupNewsForm.title}
                     onChange={(e) => setGroupNewsForm({ ...groupNewsForm, title: e.target.value })}
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Date
                   </label>
                   <input
@@ -965,13 +1199,13 @@ export const AdminPanelView: React.FC = () => {
                     value={groupNewsForm.date}
                     onChange={(e) => setGroupNewsForm({ ...groupNewsForm, date: e.target.value })}
                     placeholder="e.g. 1 Dec 2026"
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                <label className="block text-sm font-semibold text-ink mb-1.5">
                   Description *
                 </label>
                 <textarea
@@ -981,7 +1215,7 @@ export const AdminPanelView: React.FC = () => {
                   onChange={(e) =>
                     setGroupNewsForm({ ...groupNewsForm, description: e.target.value })
                   }
-                  className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D]"
+                  className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink"
                 />
               </div>
 
@@ -995,14 +1229,14 @@ export const AdminPanelView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowGroupNewsForm(false)}
-                  className="px-4 py-2.5 rounded-xl border border-[#E6DDD3] text-sm font-semibold text-[#6E584B] min-h-[44px]"
+                  className="px-4 py-2.5 rounded-xl border border-hairline text-sm font-semibold text-ink-muted min-h-[44px]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-[#4A2C1D] text-white text-sm font-semibold hover:bg-[#3B2216] min-h-[44px] disabled:opacity-60"
+                  className="px-5 py-2.5 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover min-h-[44px] disabled:opacity-60"
                 >
                   {saving ? 'Saving...' : editingGroupNewsId ? 'Update News' : 'Publish News'}
                 </button>
@@ -1014,7 +1248,7 @@ export const AdminPanelView: React.FC = () => {
             {groupNews.map((item) => (
               <div
                 key={item.id}
-                className="bg-white border border-[#E6DDD3] rounded-2xl p-4 flex items-center justify-between gap-4"
+                className="bg-surface border border-hairline rounded-2xl p-4 flex items-center justify-between gap-4"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   {item.photoUrl && (
@@ -1022,15 +1256,15 @@ export const AdminPanelView: React.FC = () => {
                       src={item.photoUrl}
                       alt={item.title}
                       referrerPolicy="no-referrer"
-                      className="w-12 h-12 rounded-xl object-cover border border-[#E6DDD3] shrink-0"
+                      className="w-12 h-12 rounded-xl object-cover border border-hairline shrink-0"
                     />
                   )}
                   <div className="min-w-0">
-                    <p className="text-xs text-[#6E584B] tabular-nums">
+                    <p className="text-xs text-ink-muted tabular-nums">
                       {normalizeGroupName(item.groupName)} ·{' '}
                       {item.date || formatDisplayDate(item.createdAt)}
                     </p>
-                    <h3 className="text-sm md:text-base font-bold text-[#24140D] truncate">
+                    <h3 className="text-sm md:text-base font-bold text-ink truncate">
                       {item.title}
                     </h3>
                   </div>
@@ -1039,7 +1273,7 @@ export const AdminPanelView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => openEditGroupNews(item)}
-                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[#E6DDD3] text-[#4A2C1D] hover:bg-[#F3EDE6]"
+                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-hairline text-accent hover:bg-subtle"
                     aria-label={`Edit ${item.title}`}
                   >
                     <Edit3 className="w-4 h-4" />
@@ -1056,13 +1290,13 @@ export const AdminPanelView: React.FC = () => {
       {activeTab === 'programs' && (
         <div className="space-y-5">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-bold text-[#24140D]">
+            <h2 className="text-lg font-bold text-ink">
               Programs ({programs.length})
             </h2>
             <button
               type="button"
               onClick={openNewProgram}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#4A2C1D] text-white text-sm font-semibold hover:bg-[#3B2216] min-h-[44px]"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover min-h-[44px]"
             >
               <Plus className="w-4 h-4" />
               <span>Add Program</span>
@@ -1071,17 +1305,18 @@ export const AdminPanelView: React.FC = () => {
 
           {showProgramForm && (
             <form
+              noValidate
               onSubmit={(e) => void saveProgram(e)}
-              className="bg-white border border-[#E6DDD3] rounded-2xl p-5 md:p-6 space-y-4"
+              className="bg-surface border border-hairline rounded-2xl p-5 md:p-6 space-y-4"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-[#24140D]">
-                  {editingProgramId ? 'Edit Program' : 'New Program Schedule'}
+                <h3 className="text-base font-bold text-ink">
+                  {editingProgramId ? 'Edit Programme' : 'New Programme Schedule'}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setShowProgramForm(false)}
-                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#6E584B] hover:bg-[#F3EDE6]"
+                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-ink-muted hover:bg-subtle"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1089,37 +1324,50 @@ export const AdminPanelView: React.FC = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
-                    Title *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={programForm.title}
-                    onChange={(e) => setProgramForm({ ...programForm, title: e.target.value })}
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Category *
                   </label>
                   <select
                     value={programForm.category}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const nextCat = e.target.value as ProgramCategory;
                       setProgramForm({
                         ...programForm,
-                        category: e.target.value as ProgramCategory,
-                      })
-                    }
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                        category: nextCat,
+                        speakerRole:
+                          nextCat === 'Fellowship'
+                            ? 'Hun Hmangtu'
+                            : programForm.speakerRole === 'Hun Hmangtu'
+                              ? 'Thuhriltu'
+                              : programForm.speakerRole || 'Thuhriltu',
+                      });
+                    }}
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                   >
                     <option value="Inkhawm">Inkhawm</option>
                     <option value="Fellowship">Fellowship</option>
                   </select>
                 </div>
+
+                {programForm.category === 'Inkhawm' && (
+                  <div>
+                    <label className="block text-sm font-semibold text-ink mb-1.5">
+                      Programme Hming (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={programForm.title}
+                      onChange={(e) =>
+                        setProgramForm({ ...programForm, title: e.target.value })
+                      }
+                      placeholder="e.g. KTP Inkhawm"
+                      className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                    />
+                  </div>
+                )}
+
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Sort Order
                   </label>
                   <input
@@ -1131,39 +1379,92 @@ export const AdminPanelView: React.FC = () => {
                         sortOrder: Number(e.target.value),
                       })
                     }
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Date *
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={programForm.date}
-                    onChange={(e) => setProgramForm({ ...programForm, date: e.target.value })}
-                    placeholder="e.g. Pathianni, 7 Dec 2026"
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
-                  />
+                  <select
+                    value={customDateMode ? '__custom__' : programForm.date}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === '__custom__') {
+                        setCustomDateMode(true);
+                      } else {
+                        setCustomDateMode(false);
+                        setProgramForm({ ...programForm, date: val });
+                      }
+                    }}
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                  >
+                    <option value="">-- Select Date --</option>
+                    {dateDropdownOptions.map((dStr) => (
+                      <option key={dStr} value={dStr}>
+                        {dStr}
+                      </option>
+                    ))}
+                    <option value="__custom__">Custom date...</option>
+                  </select>
+                  {customDateMode && (
+                    <input
+                      type="text"
+                      value={programForm.date}
+                      onChange={(e) =>
+                        setProgramForm({ ...programForm, date: e.target.value })
+                      }
+                      placeholder="e.g. Pathianni, 7 Dec 2026"
+                      className="mt-2 w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                    />
+                  )}
                 </div>
+
+                {programForm.category === 'Inkhawm' && (
+                  <div>
+                    <label className="block text-sm font-semibold text-ink mb-1.5">
+                      Time
+                    </label>
+                    <select
+                      value={customTimeMode ? '__custom__' : programForm.time}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '__custom__') {
+                          setCustomTimeMode(true);
+                        } else {
+                          setCustomTimeMode(false);
+                          setProgramForm({ ...programForm, time: val });
+                        }
+                      }}
+                      className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                    >
+                      <option value="">-- Select Time --</option>
+                      {PROGRAM_TIME_OPTIONS.map((tStr) => (
+                        <option key={tStr} value={tStr}>
+                          {tStr}
+                        </option>
+                      ))}
+                      <option value="__custom__">Custom time...</option>
+                    </select>
+                    {customTimeMode && (
+                      <input
+                        type="text"
+                        value={programForm.time}
+                        onChange={(e) =>
+                          setProgramForm({ ...programForm, time: e.target.value })
+                        }
+                        placeholder="e.g. 7:00 PM"
+                        className="mt-2 w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                      />
+                    )}
+                  </div>
+                )}
+
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
-                    Time
-                  </label>
-                  <input
-                    type="text"
-                    value={programForm.time}
-                    onChange={(e) => setProgramForm({ ...programForm, time: e.target.value })}
-                    placeholder="e.g. 7:00 PM"
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Venue
                   </label>
                   <input
@@ -1171,181 +1472,254 @@ export const AdminPanelView: React.FC = () => {
                     value={programForm.venue}
                     onChange={(e) => setProgramForm({ ...programForm, venue: e.target.value })}
                     placeholder="e.g. Biak In / Hall"
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
-                    Hruaitu
-                  </label>
-                  <input
-                    type="text"
-                    value={programForm.hruaitu}
-                    onChange={(e) => setProgramForm({ ...programForm, hruaitu: e.target.value })}
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
-                    Tantu
-                  </label>
-                  <input
-                    type="text"
-                    value={programForm.tantu}
-                    onChange={(e) => setProgramForm({ ...programForm, tantu: e.target.value })}
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
-                    Speaker Role Label
-                  </label>
-                  <input
-                    type="text"
-                    value={programForm.speakerRole}
-                    onChange={(e) =>
-                      setProgramForm({ ...programForm, speakerRole: e.target.value })
-                    }
-                    placeholder="e.g. Thusawitu / Sharing"
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
-                    Thusawitu
-                  </label>
-                  <input
-                    type="text"
-                    value={programForm.thusawitu}
-                    onChange={(e) => setProgramForm({ ...programForm, thusawitu: e.target.value })}
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
-                    Thupui
-                  </label>
-                  <input
-                    type="text"
-                    value={programForm.thupui}
-                    onChange={(e) => setProgramForm({ ...programForm, thupui: e.target.value })}
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
-                    Special Item
-                  </label>
-                  <input
-                    type="text"
-                    value={programForm.specialItem}
-                    onChange={(e) =>
-                      setProgramForm({ ...programForm, specialItem: e.target.value })
-                    }
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
-                    Mi Hlate Puala Tawngtai
-                  </label>
-                  <input
-                    type="text"
-                    value={programForm.miHlatePualaTawngtai}
-                    onChange={(e) =>
-                      setProgramForm({
-                        ...programForm,
-                        miHlatePualaTawngtai: e.target.value,
-                      })
-                    }
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
-                    Bible Chhiar Rual Hruaitu
-                  </label>
-                  <input
-                    type="text"
-                    value={programForm.bibleChhiarRualHruaitu}
-                    onChange={(e) =>
-                      setProgramForm({
-                        ...programForm,
-                        bibleChhiarRualHruaitu: e.target.value,
-                      })
-                    }
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
-                  />
-                </div>
-              </div>
-
-              {/* Extra Chanvos Builder */}
-              <div className="space-y-2.5 pt-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-sm font-semibold text-[#24140D]">
-                    Extra Chanvos
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setProgramForm({
-                        ...programForm,
-                        extraChanvos: [...programForm.extraChanvos, { role: '', name: '' }],
-                      })
-                    }
-                    className="text-xs font-semibold text-[#4A2C1D] hover:text-[#7A4E33] inline-flex items-center gap-1 min-h-[36px]"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Chanvo</span>
-                  </button>
-                </div>
-
-                {programForm.extraChanvos.map((ec, idx) => (
-                  <div key={idx} className="flex gap-2 items-center">
-                    <input
-                      type="text"
-                      placeholder="Role (e.g. Thawhlawm Khawntu)"
-                      value={ec.role}
-                      onChange={(e) => {
-                        const updated = [...programForm.extraChanvos];
-                        updated[idx] = { ...updated[idx], role: e.target.value };
-                        setProgramForm({ ...programForm, extraChanvos: updated });
-                      }}
-                      className="flex-1 rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3 py-2 text-sm text-[#24140D] min-h-[42px]"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Name"
-                      value={ec.name}
-                      onChange={(e) => {
-                        const updated = [...programForm.extraChanvos];
-                        updated[idx] = { ...updated[idx], name: e.target.value };
-                        setProgramForm({ ...programForm, extraChanvos: updated });
-                      }}
-                      className="flex-1 rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3 py-2 text-sm text-[#24140D] min-h-[42px]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const updated = programForm.extraChanvos.filter((_, i) => i !== idx);
-                        setProgramForm({ ...programForm, extraChanvos: updated });
-                      }}
-                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#8B2E2E] hover:bg-red-50"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+              {programForm.category === 'Fellowship' ? (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-semibold text-ink mb-1.5">
+                        Hruaitu
+                      </label>
+                      <input
+                        type="text"
+                        value={programForm.hruaitu}
+                        onChange={(e) =>
+                          setProgramForm({ ...programForm, hruaitu: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-ink mb-1.5">
+                        Tantu
+                      </label>
+                      <input
+                        type="text"
+                        value={programForm.tantu}
+                        onChange={(e) =>
+                          setProgramForm({ ...programForm, tantu: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-ink mb-1.5">
+                        Tawngtairual
+                      </label>
+                      <input
+                        type="text"
+                        value={programForm.tawngtairual}
+                        onChange={(e) =>
+                          setProgramForm({
+                            ...programForm,
+                            tawngtairual: e.target.value,
+                          })
+                        }
+                        className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-ink mb-1.5">
+                        Hun Hmangtu
+                      </label>
+                      <input
+                        type="text"
+                        value={programForm.thusawitu}
+                        onChange={(e) =>
+                          setProgramForm({ ...programForm, thusawitu: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                      />
+                    </div>
                   </div>
-                ))}
-              </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-ink mb-1.5">
+                      Thupui
+                    </label>
+                    <input
+                      type="text"
+                      value={programForm.thupui}
+                      onChange={(e) =>
+                        setProgramForm({ ...programForm, thupui: e.target.value })
+                      }
+                      className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-semibold text-ink mb-1.5">
+                        Hruaitu
+                      </label>
+                      <input
+                        type="text"
+                        value={programForm.hruaitu}
+                        onChange={(e) =>
+                          setProgramForm({ ...programForm, hruaitu: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-ink mb-1.5">
+                        Tantu
+                      </label>
+                      <input
+                        type="text"
+                        value={programForm.tantu}
+                        onChange={(e) =>
+                          setProgramForm({ ...programForm, tantu: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-ink mb-1.5">
+                        Speaker Role Label
+                      </label>
+                      <input
+                        type="text"
+                        value={programForm.speakerRole}
+                        onChange={(e) =>
+                          setProgramForm({ ...programForm, speakerRole: e.target.value })
+                        }
+                        placeholder="e.g. Thuhriltu / Sharing"
+                        className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-ink mb-1.5">
+                        Thuhriltu
+                      </label>
+                      <input
+                        type="text"
+                        value={programForm.thusawitu}
+                        onChange={(e) =>
+                          setProgramForm({ ...programForm, thusawitu: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-sm font-semibold text-ink mb-1.5">
+                        Thupui
+                      </label>
+                      <input
+                        type="text"
+                        value={programForm.thupui}
+                        onChange={(e) =>
+                          setProgramForm({ ...programForm, thupui: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-ink mb-1.5">
+                        Mi Hlate Puala Tawngtai
+                      </label>
+                      <input
+                        type="text"
+                        value={programForm.miHlatePualaTawngtai}
+                        onChange={(e) =>
+                          setProgramForm({
+                            ...programForm,
+                            miHlatePualaTawngtai: e.target.value,
+                          })
+                        }
+                        className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-ink mb-1.5">
+                        Bible Chhiar Rual Hruaitu
+                      </label>
+                      <input
+                        type="text"
+                        value={programForm.bibleChhiarRualHruaitu}
+                        onChange={(e) =>
+                          setProgramForm({
+                            ...programForm,
+                            bibleChhiarRualHruaitu: e.target.value,
+                          })
+                        }
+                        className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Chanvo dang Builder */}
+                  <div className="space-y-2.5 pt-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm font-semibold text-ink">
+                        Chanvo dang
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setProgramForm({
+                            ...programForm,
+                            extraChanvos: [...programForm.extraChanvos, { role: '', name: '' }],
+                          })
+                        }
+                        className="text-xs font-semibold text-accent hover:text-accent-soft inline-flex items-center gap-1 min-h-[36px]"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add Chanvo</span>
+                      </button>
+                    </div>
+
+                    {programForm.extraChanvos.map((ec, idx) => (
+                      <div key={idx} className="flex flex-col sm:flex-row gap-2 sm:items-center">
+                        <input
+                          type="text"
+                          placeholder="Role (e.g. Thawhlawm Khawntu)"
+                          value={ec.role}
+                          onChange={(e) => {
+                            const updated = [...programForm.extraChanvos];
+                            updated[idx] = { ...updated[idx], role: e.target.value };
+                            setProgramForm({ ...programForm, extraChanvos: updated });
+                          }}
+                          className="flex-1 rounded-xl border border-hairline bg-canvas px-3 py-2 text-sm text-ink min-h-[42px]"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Name"
+                          value={ec.name}
+                          onChange={(e) => {
+                            const updated = [...programForm.extraChanvos];
+                            updated[idx] = { ...updated[idx], name: e.target.value };
+                            setProgramForm({ ...programForm, extraChanvos: updated });
+                          }}
+                          className="flex-1 rounded-xl border border-hairline bg-canvas px-3 py-2 text-sm text-ink min-h-[42px]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const updated = programForm.extraChanvos.filter((_, i) => i !== idx);
+                            setProgramForm({ ...programForm, extraChanvos: updated });
+                          }}
+                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 self-end sm:self-auto"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
 
               <div>
-                <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                <label className="block text-sm font-semibold text-ink mb-1.5">
                   Note Pawimawh
                 </label>
                 <textarea
@@ -1354,7 +1728,7 @@ export const AdminPanelView: React.FC = () => {
                   onChange={(e) =>
                     setProgramForm({ ...programForm, notePawimawh: e.target.value })
                   }
-                  className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D]"
+                  className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink"
                 />
               </div>
 
@@ -1365,60 +1739,73 @@ export const AdminPanelView: React.FC = () => {
                   onChange={(e) =>
                     setProgramForm({ ...programForm, featured: e.target.checked })
                   }
-                  className="w-4 h-4 accent-[#4A2C1D] rounded"
+                  className="w-4 h-4 accent-[var(--bear-primary)] rounded"
                 />
-                <span className="text-sm font-semibold text-[#24140D]">
+                <span className="text-sm font-semibold text-ink">
                   Feature on Home Dashboard
                 </span>
               </label>
+
+              {programFormError && (
+                <div className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 px-4 py-3 text-xs text-red-700 dark:text-red-300">
+                  {programFormError}
+                </div>
+              )}
 
               <div className="flex justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowProgramForm(false)}
-                  className="px-4 py-2.5 rounded-xl border border-[#E6DDD3] text-sm font-semibold text-[#6E584B] min-h-[44px]"
+                  className="px-4 py-2.5 rounded-xl border border-hairline text-sm font-semibold text-ink-muted min-h-[44px]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-[#4A2C1D] text-white text-sm font-semibold hover:bg-[#3B2216] min-h-[44px] disabled:opacity-60"
+                  className="px-5 py-2.5 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover min-h-[44px] disabled:opacity-60"
                 >
-                  {saving ? 'Saving...' : editingProgramId ? 'Update Program' : 'Save Program'}
+                  {saving ? 'Saving...' : editingProgramId ? 'Update Programme' : 'Save Programme'}
                 </button>
               </div>
             </form>
           )}
 
           <div className="space-y-3">
-            {programs.map((p) => (
-              <div
-                key={p.id}
-                className="bg-white border border-[#E6DDD3] rounded-2xl p-4 flex items-center justify-between gap-4"
-              >
-                <div className="min-w-0">
-                  <p className="text-xs text-[#6E584B] tabular-nums">
-                    {p.category} · {p.date} {p.time ? `· ${p.time}` : ''}
-                    {p.featured ? ' · Featured' : ''}
-                  </p>
-                  <h3 className="text-sm md:text-base font-bold text-[#24140D] truncate">
-                    {p.title}
-                  </h3>
+            {programs.map((p) => {
+              const displayLabel =
+                p.title?.trim() || p.thupui?.trim() || `${p.category} · ${p.date}`;
+              return (
+                <div
+                  key={p.id}
+                  className="bg-surface border border-hairline rounded-2xl p-4 flex items-center justify-between gap-4"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs text-ink-muted tabular-nums">
+                      {p.category} · {p.date}{' '}
+                      {p.time && !p.category.toLowerCase().includes('fellowship')
+                        ? `· ${p.time}`
+                        : ''}
+                      {p.featured ? ' · Featured' : ''}
+                    </p>
+                    <h3 className="text-sm md:text-base font-bold text-ink truncate">
+                      {displayLabel}
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => openEditProgram(p)}
+                      className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-hairline text-accent hover:bg-subtle"
+                      aria-label={`Edit ${displayLabel}`}
+                    >
+                      <Edit3 className="w-4 h-4" />
+                    </button>
+                    {renderDeleteButton('programs', p.id)}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => openEditProgram(p)}
-                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[#E6DDD3] text-[#4A2C1D] hover:bg-[#F3EDE6]"
-                    aria-label={`Edit ${p.title}`}
-                  >
-                    <Edit3 className="w-4 h-4" />
-                  </button>
-                  {renderDeleteButton('programs', p.id)}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -1427,13 +1814,13 @@ export const AdminPanelView: React.FC = () => {
       {activeTab === 'hruaitute' && (
         <div className="space-y-5">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-bold text-[#24140D]">
+            <h2 className="text-lg font-bold text-ink">
               Hruaitute ({hruaitute.length})
             </h2>
             <button
               type="button"
               onClick={openNewLeader}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#4A2C1D] text-white text-sm font-semibold hover:bg-[#3B2216] min-h-[44px]"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover min-h-[44px]"
             >
               <Plus className="w-4 h-4" />
               <span>Add Leader</span>
@@ -1443,16 +1830,16 @@ export const AdminPanelView: React.FC = () => {
           {showLeaderForm && (
             <form
               onSubmit={(e) => void saveLeader(e)}
-              className="bg-white border border-[#E6DDD3] rounded-2xl p-5 md:p-6 space-y-4"
+              className="bg-surface border border-hairline rounded-2xl p-5 md:p-6 space-y-4"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-[#24140D]">
+                <h3 className="text-base font-bold text-ink">
                   {editingLeaderId ? 'Edit Leader' : 'New Leader'}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setShowLeaderForm(false)}
-                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#6E584B] hover:bg-[#F3EDE6]"
+                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-ink-muted hover:bg-subtle"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1460,7 +1847,7 @@ export const AdminPanelView: React.FC = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Section *
                   </label>
                   <select
@@ -1471,7 +1858,7 @@ export const AdminPanelView: React.FC = () => {
                         section: e.target.value as HruaituSection,
                       })
                     }
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                   >
                     <option value="Branch">Branch (OB)</option>
                     <option value="Branch Committee">Branch Committee</option>
@@ -1481,7 +1868,7 @@ export const AdminPanelView: React.FC = () => {
 
                 {leaderForm.section === 'Group' && (
                   <div>
-                    <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                    <label className="block text-sm font-semibold text-ink mb-1.5">
                       Group Name *
                     </label>
                     <select
@@ -1489,7 +1876,7 @@ export const AdminPanelView: React.FC = () => {
                       onChange={(e) =>
                         setLeaderForm({ ...leaderForm, groupName: e.target.value })
                       }
-                      className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                      className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                     >
                       {KTP_GROUPS.map((g) => (
                         <option key={g} value={g}>
@@ -1501,7 +1888,7 @@ export const AdminPanelView: React.FC = () => {
                 )}
 
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Sort Order
                   </label>
                   <input
@@ -1510,14 +1897,14 @@ export const AdminPanelView: React.FC = () => {
                     onChange={(e) =>
                       setLeaderForm({ ...leaderForm, sortOrder: Number(e.target.value) })
                     }
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Name *
                   </label>
                   <input
@@ -1525,11 +1912,11 @@ export const AdminPanelView: React.FC = () => {
                     required
                     value={leaderForm.name}
                     onChange={(e) => setLeaderForm({ ...leaderForm, name: e.target.value })}
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Role *
                   </label>
                   <input
@@ -1538,11 +1925,11 @@ export const AdminPanelView: React.FC = () => {
                     value={leaderForm.role}
                     onChange={(e) => setLeaderForm({ ...leaderForm, role: e.target.value })}
                     placeholder="e.g. Leader / Secretary"
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Sub-Committee Role (Optional)
                   </label>
                   <input
@@ -1551,11 +1938,11 @@ export const AdminPanelView: React.FC = () => {
                     onChange={(e) =>
                       setLeaderForm({ ...leaderForm, subCommitteeRole: e.target.value })
                     }
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Phone Number (Optional)
                   </label>
                   <input
@@ -1563,7 +1950,7 @@ export const AdminPanelView: React.FC = () => {
                     value={leaderForm.phone}
                     onChange={(e) => setLeaderForm({ ...leaderForm, phone: e.target.value })}
                     placeholder="e.g. 9862000000"
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                   />
                 </div>
               </div>
@@ -1579,14 +1966,14 @@ export const AdminPanelView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowLeaderForm(false)}
-                  className="px-4 py-2.5 rounded-xl border border-[#E6DDD3] text-sm font-semibold text-[#6E584B] min-h-[44px]"
+                  className="px-4 py-2.5 rounded-xl border border-hairline text-sm font-semibold text-ink-muted min-h-[44px]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-[#4A2C1D] text-white text-sm font-semibold hover:bg-[#3B2216] min-h-[44px] disabled:opacity-60"
+                  className="px-5 py-2.5 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover min-h-[44px] disabled:opacity-60"
                 >
                   {saving ? 'Saving...' : editingLeaderId ? 'Update Leader' : 'Save Leader'}
                 </button>
@@ -1598,22 +1985,22 @@ export const AdminPanelView: React.FC = () => {
             {hruaitute.map((l) => (
               <div
                 key={l.id}
-                className="bg-white border border-[#E6DDD3] rounded-2xl p-4 flex items-center justify-between gap-4"
+                className="bg-surface border border-hairline rounded-2xl p-4 flex items-center justify-between gap-4"
               >
                 <div className="min-w-0">
-                  <p className="text-xs text-[#6E584B]">
+                  <p className="text-xs text-ink-muted">
                     {normalizeHruaituSection(l.section)}
                     {l.groupName ? ` · ${normalizeGroupName(l.groupName)}` : ''} · #{l.sortOrder ?? 0}
                   </p>
-                  <h3 className="text-sm md:text-base font-bold text-[#24140D] truncate">
-                    {l.name} — <span className="font-medium text-[#6E584B]">{l.role}</span>
+                  <h3 className="text-sm md:text-base font-bold text-ink truncate">
+                    {l.name} — <span className="font-medium text-ink-muted">{l.role}</span>
                   </h3>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => openEditLeader(l)}
-                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[#E6DDD3] text-[#4A2C1D] hover:bg-[#F3EDE6]"
+                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-hairline text-accent hover:bg-subtle"
                     aria-label={`Edit ${l.name}`}
                   >
                     <Edit3 className="w-4 h-4" />
@@ -1630,13 +2017,13 @@ export const AdminPanelView: React.FC = () => {
       {activeTab === 'nun_tuihalte_tan' && (
         <div className="space-y-5">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-bold text-[#24140D]">
-              Nun tuihalte tan ({nunTuihalteTan.length})
+            <h2 className="text-lg font-bold text-ink">
+              Nun Tuihalte Tan ({nunTuihalteTan.length})
             </h2>
             <button
               type="button"
               onClick={openNewCare}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#4A2C1D] text-white text-sm font-semibold hover:bg-[#3B2216] min-h-[44px]"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover min-h-[44px]"
             >
               <Plus className="w-4 h-4" />
               <span>Add Contact</span>
@@ -1646,16 +2033,16 @@ export const AdminPanelView: React.FC = () => {
           {showCareForm && (
             <form
               onSubmit={(e) => void saveCare(e)}
-              className="bg-white border border-[#E6DDD3] rounded-2xl p-5 md:p-6 space-y-4"
+              className="bg-surface border border-hairline rounded-2xl p-5 md:p-6 space-y-4"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-[#24140D]">
-                  {editingCareId ? 'Edit Contact' : 'New Nun tuihalte tan Contact'}
+                <h3 className="text-base font-bold text-ink">
+                  {editingCareId ? 'Edit Contact' : 'New Nun Tuihalte Tan Contact'}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setShowCareForm(false)}
-                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#6E584B] hover:bg-[#F3EDE6]"
+                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-ink-muted hover:bg-subtle"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1663,7 +2050,7 @@ export const AdminPanelView: React.FC = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Name *
                   </label>
                   <input
@@ -1671,11 +2058,11 @@ export const AdminPanelView: React.FC = () => {
                     required
                     value={careForm.name}
                     onChange={(e) => setCareForm({ ...careForm, name: e.target.value })}
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Role *
                   </label>
                   <input
@@ -1683,36 +2070,36 @@ export const AdminPanelView: React.FC = () => {
                     required
                     value={careForm.role}
                     onChange={(e) => setCareForm({ ...careForm, role: e.target.value })}
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Phone Number (Optional)
                   </label>
                   <input
                     type="tel"
                     value={careForm.phone}
                     onChange={(e) => setCareForm({ ...careForm, phone: e.target.value })}
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Note (Optional)
                   </label>
                   <textarea
                     rows={3}
                     value={careForm.note}
                     onChange={(e) => setCareForm({ ...careForm, note: e.target.value })}
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D]"
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-[#24140D] mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     Sort Order
                   </label>
                   <input
@@ -1721,7 +2108,7 @@ export const AdminPanelView: React.FC = () => {
                     onChange={(e) =>
                       setCareForm({ ...careForm, sortOrder: Number(e.target.value) })
                     }
-                    className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                   />
                 </div>
               </div>
@@ -1737,14 +2124,14 @@ export const AdminPanelView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowCareForm(false)}
-                  className="px-4 py-2.5 rounded-xl border border-[#E6DDD3] text-sm font-semibold text-[#6E584B] min-h-[44px]"
+                  className="px-4 py-2.5 rounded-xl border border-hairline text-sm font-semibold text-ink-muted min-h-[44px]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-[#4A2C1D] text-white text-sm font-semibold hover:bg-[#3B2216] min-h-[44px] disabled:opacity-60"
+                  className="px-5 py-2.5 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover min-h-[44px] disabled:opacity-60"
                 >
                   {saving ? 'Saving...' : editingCareId ? 'Update Contact' : 'Save Contact'}
                 </button>
@@ -1756,13 +2143,13 @@ export const AdminPanelView: React.FC = () => {
             {nunTuihalteTan.map((c) => (
               <div
                 key={c.id}
-                className="bg-white border border-[#E6DDD3] rounded-2xl p-4 flex items-center justify-between gap-4"
+                className="bg-surface border border-hairline rounded-2xl p-4 flex items-center justify-between gap-4"
               >
                 <div className="min-w-0">
-                  <p className="text-xs text-[#6E584B]">
+                  <p className="text-xs text-ink-muted">
                     {c.role} · #{c.sortOrder ?? 0}
                   </p>
-                  <h3 className="text-sm md:text-base font-bold text-[#24140D] truncate">
+                  <h3 className="text-sm md:text-base font-bold text-ink truncate">
                     {c.name}
                   </h3>
                 </div>
@@ -1770,7 +2157,7 @@ export const AdminPanelView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => openEditCare(c)}
-                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[#E6DDD3] text-[#4A2C1D] hover:bg-[#F3EDE6]"
+                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-hairline text-accent hover:bg-subtle"
                     aria-label={`Edit ${c.name}`}
                   >
                     <Edit3 className="w-4 h-4" />
@@ -1783,13 +2170,155 @@ export const AdminPanelView: React.FC = () => {
         </div>
       )}
 
-      {/* 6. AUTHORIZED ADMINS */}
+      {/* 6. BRANCH DINHMUN */}
+      {activeTab === 'group_stats' && (
+        <form
+          onSubmit={(e) => void saveBranchDinhmun(e)}
+          className="bg-surface border border-hairline rounded-2xl p-5 md:p-6 space-y-5"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-ink">Branch dinhmun</h2>
+              <p className="text-xs text-ink-muted mt-0.5">
+                Branch pum member zat, member boral zat, leh innei zat dahna
+              </p>
+            </div>
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover min-h-[44px] disabled:opacity-60"
+            >
+              <Save className="w-4 h-4" />
+              <span>{saving ? 'Saving...' : 'Save Branch Dinhmun'}</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Member zat */}
+            <div className="rounded-2xl border border-hairline bg-canvas p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-bold text-ink">Member zat</h3>
+                <span className="text-xs font-semibold text-accent-soft tabular-nums">
+                  Total: {(dinhmunDraft.mipa || 0) + (dinhmunDraft.hmeichhia || 0)}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
+                    Mipa
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={dinhmunDraft.mipa}
+                    onChange={(e) =>
+                      setDinhmunDraft((prev) => ({
+                        ...prev,
+                        mipa: Math.max(0, Number(e.target.value) || 0),
+                      }))
+                    }
+                    className="w-full rounded-xl border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-ink tabular-nums min-h-[44px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
+                    Hmeichhia
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={dinhmunDraft.hmeichhia}
+                    onChange={(e) =>
+                      setDinhmunDraft((prev) => ({
+                        ...prev,
+                        hmeichhia: Math.max(0, Number(e.target.value) || 0),
+                      }))
+                    }
+                    className="w-full rounded-xl border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-ink tabular-nums min-h-[44px]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Innei zat */}
+            <div className="rounded-2xl border border-hairline bg-canvas p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-bold text-ink">Innei zat</h3>
+                <span className="text-xs font-semibold text-accent-soft tabular-nums">
+                  Total:{' '}
+                  {(dinhmunDraft.inneiBiakInHawng || 0) +
+                    (dinhmunDraft.inneiHmunDang || 0)}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
+                    Biak in hawng
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={dinhmunDraft.inneiBiakInHawng}
+                    onChange={(e) =>
+                      setDinhmunDraft((prev) => ({
+                        ...prev,
+                        inneiBiakInHawng: Math.max(0, Number(e.target.value) || 0),
+                      }))
+                    }
+                    className="w-full rounded-xl border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-ink tabular-nums min-h-[44px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
+                    Hmun dang
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={dinhmunDraft.inneiHmunDang}
+                    onChange={(e) =>
+                      setDinhmunDraft((prev) => ({
+                        ...prev,
+                        inneiHmunDang: Math.max(0, Number(e.target.value) || 0),
+                      }))
+                    }
+                    className="w-full rounded-xl border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-ink tabular-nums min-h-[44px]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Member boral zat */}
+            <div className="rounded-2xl border border-hairline bg-canvas p-4 space-y-2 md:col-span-2">
+              <label className="block text-base font-bold text-ink">
+                Member boral zat
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={dinhmunDraft.boralZat}
+                onChange={(e) =>
+                  setDinhmunDraft((prev) => ({
+                    ...prev,
+                    boralZat: Math.max(0, Number(e.target.value) || 0),
+                  }))
+                }
+                className="w-full sm:max-w-xs rounded-xl border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-ink tabular-nums min-h-[44px]"
+              />
+            </div>
+          </div>
+        </form>
+      )}
+
+      {/* 7. AUTHORIZED ADMINS */}
       {activeTab === 'authorized_admins' && (
         <div className="space-y-5">
-          <div className="bg-white border border-[#E6DDD3] rounded-2xl p-5 md:p-6">
-            <h2 className="text-lg font-bold text-[#24140D]">Add Authorized Admin</h2>
-            <p className="mt-1 text-xs text-[#6E584B]">
-              Super Admin: <strong className="text-[#24140D]">{SUPER_ADMIN_EMAIL}</strong>
+          <div className="bg-surface border border-hairline rounded-2xl p-5 md:p-6">
+            <h2 className="text-lg font-bold text-ink">Add Authorized Admin</h2>
+            <p className="mt-1 text-xs text-ink-muted">
+              Super Admin: <strong className="text-ink">{SUPER_ADMIN_EMAIL}</strong>
             </p>
 
             <form
@@ -1797,7 +2326,7 @@ export const AdminPanelView: React.FC = () => {
               className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3 items-end"
             >
               <div>
-                <label className="block text-xs font-semibold text-[#24140D] mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Google Email *
                 </label>
                 <input
@@ -1806,11 +2335,11 @@ export const AdminPanelView: React.FC = () => {
                   value={adminEmail}
                   onChange={(e) => setAdminEmail(e.target.value)}
                   placeholder="name@gmail.com"
-                  className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                  className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#24140D] mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Label / Role
                 </label>
                 <input
@@ -1818,13 +2347,13 @@ export const AdminPanelView: React.FC = () => {
                   value={adminLabel}
                   onChange={(e) => setAdminLabel(e.target.value)}
                   placeholder="e.g. Branch Secretary"
-                  className="w-full rounded-xl border border-[#E6DDD3] bg-[#FAF7F4] px-3.5 py-2.5 text-sm text-[#24140D] min-h-[44px]"
+                  className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#4A2C1D] text-white text-sm font-semibold hover:bg-[#3B2216] min-h-[44px] disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover min-h-[44px] disabled:opacity-60"
               >
                 <Plus className="w-4 h-4" />
                 <span>Authorize Email</span>
@@ -1833,22 +2362,22 @@ export const AdminPanelView: React.FC = () => {
           </div>
 
           <div className="space-y-3">
-            <div className="bg-[#F3EDE6] border border-[#E6DDD3] rounded-2xl p-4 flex items-center justify-between gap-4">
+            <div className="bg-subtle border border-hairline rounded-2xl p-4 flex items-center justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold text-[#7A4E33]">Super Admin</p>
-                <p className="text-sm font-bold text-[#24140D]">{SUPER_ADMIN_EMAIL}</p>
+                <p className="text-xs font-semibold text-accent-soft">Super Admin</p>
+                <p className="text-sm font-bold text-ink">{SUPER_ADMIN_EMAIL}</p>
               </div>
-              <span className="text-xs font-medium text-[#6E584B]">Protected</span>
+              <span className="text-xs font-medium text-ink-muted">Protected</span>
             </div>
 
             {authorizedAdmins.map((admin) => (
               <div
                 key={admin.id}
-                className="bg-white border border-[#E6DDD3] rounded-2xl p-4 flex items-center justify-between gap-4"
+                className="bg-surface border border-hairline rounded-2xl p-4 flex items-center justify-between gap-4"
               >
                 <div className="min-w-0">
-                  <p className="text-xs text-[#6E584B]">{admin.label || 'Authorized Admin'}</p>
-                  <p className="text-sm font-bold text-[#24140D] truncate">{admin.email}</p>
+                  <p className="text-xs text-ink-muted">{admin.label || 'Authorized Admin'}</p>
+                  <p className="text-sm font-bold text-ink truncate">{admin.email}</p>
                 </div>
                 {admin.email.toLowerCase() !== SUPER_ADMIN_EMAIL.toLowerCase() &&
                   renderDeleteButton('authorized_admins', admin.id)}

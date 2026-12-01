@@ -5,6 +5,7 @@ import {
   HeartHandshake,
   Home,
   Newspaper,
+  Settings,
   ShieldCheck,
   Users,
 } from 'lucide-react';
@@ -12,6 +13,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { PhotoLightbox } from './components/PhotoLightbox';
 import { KtpDataProvider, useKtpData } from './context/KtpDataContext';
+import { SettingsProvider } from './context/SettingsContext';
 import { AppTab } from './types/ktp';
 import { AdminPanelView } from './views/AdminPanelView';
 import { GroupNewsView } from './views/GroupNewsView';
@@ -20,12 +22,15 @@ import { HruaituteView } from './views/HruaituteView';
 import { NoticesView } from './views/NoticesView';
 import { NunTuihalteView } from './views/NunTuihalteView';
 import { ProgramsView } from './views/ProgramsView';
+import { SettingsView } from './views/SettingsView';
 
 interface LightboxState {
   src: string;
   title: string;
   subtitle?: string;
 }
+
+const OFFICIAL_KTP_LOGO = '/assets/aistudio/KTP_LOGO_RGB_353e1be9.png';
 
 const NAV_ITEMS: {
   key: Exclude<AppTab, 'admin'>;
@@ -34,11 +39,17 @@ const NAV_ITEMS: {
   icon: React.FC<{ className?: string }>;
 }[] = [
   { key: 'home', desktopLabel: 'Home', mobileLabel: 'Home', icon: Home },
-  { key: 'notices', desktopLabel: 'Branch Thu Thar', mobileLabel: 'Thu Thar', icon: Bell },
-  { key: 'group_news', desktopLabel: 'Group News', mobileLabel: 'Groups', icon: Newspaper },
-  { key: 'programs', desktopLabel: 'Inkhawm Hun Ruat', mobileLabel: 'Hun Ruat', icon: Calendar },
+  { key: 'notices', desktopLabel: 'Branch News', mobileLabel: 'Branch News', icon: Bell },
+  { key: 'group_news', desktopLabel: 'Group News', mobileLabel: 'Group News', icon: Newspaper },
+  { key: 'programs', desktopLabel: 'Hun Ruat', mobileLabel: 'Hun Ruat', icon: Calendar },
   { key: 'hruaitute', desktopLabel: 'Hruaitute', mobileLabel: 'Hruaitute', icon: Users },
-  { key: 'nun_tuihalte_tan', desktopLabel: 'Nun tuihalte tan', mobileLabel: 'Tuihalte', icon: HeartHandshake },
+  {
+    key: 'nun_tuihalte_tan',
+    desktopLabel: 'Nun Tuihalte Tan',
+    mobileLabel: 'Nun Tuihalte Tan',
+    icon: HeartHandshake,
+  },
+  { key: 'settings', desktopLabel: 'Settings', mobileLabel: 'Settings', icon: Settings },
 ];
 
 const AppShell: React.FC = () => {
@@ -56,23 +67,29 @@ const AppShell: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F4] text-[#24140D] flex flex-col">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-canvas text-ink flex flex-col">
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-30 bg-[#FAF7F4]/95 backdrop-blur-md border-b border-[#E6DDD3]">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 h-[52px] lg:h-16 flex items-center justify-between gap-4 lg:gap-8">
-          {/* Zone 1: Single-line Brand Title */}
+      <header className="sticky top-0 z-30 bg-canvas/95 backdrop-blur-md border-b border-hairline">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 h-[52px] lg:h-16 flex items-center justify-between gap-2 sm:gap-4 lg:gap-6">
+          {/* Zone 1: Brand Mark & Title */}
           <button
             type="button"
             onClick={() => handleNavigate('home')}
-            className="text-left font-heading text-base lg:text-lg font-extrabold tracking-tight text-[#4A2C1D] whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4A2C1D] rounded-lg"
+            className="min-w-0 flex-1 lg:flex-initial inline-flex items-center gap-2 text-left font-heading text-[13px] sm:text-base lg:text-lg font-extrabold tracking-tight text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
           >
-            Republic Veng Branch KTP
+            <img
+              src={OFFICIAL_KTP_LOGO}
+              alt="KTP Logo"
+              referrerPolicy="no-referrer"
+              className="w-7 h-7 lg:w-8 lg:h-8 object-contain shrink-0"
+            />
+            <span className="truncate">Republic Veng Branch KTP</span>
           </button>
 
           {/* Zone 2: Desktop Single-Line Text Nav */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden lg:flex items-center gap-5 xl:gap-7"
+            className="hidden lg:flex items-center gap-4 xl:gap-6"
           >
             {NAV_ITEMS.map((item) => {
               const active = activeTab === item.key;
@@ -83,8 +100,8 @@ const AppShell: React.FC = () => {
                   onClick={() => handleNavigate(item.key)}
                   className={`text-sm font-semibold whitespace-nowrap shrink-0 py-2 border-b-2 transition-colors ${
                     active
-                      ? 'text-[#4A2C1D] border-[#4A2C1D]'
-                      : 'text-[#6E584B] border-transparent hover:text-[#24140D]'
+                      ? 'text-accent border-accent'
+                      : 'text-ink-muted border-transparent hover:text-ink'
                   }`}
                 >
                   {item.desktopLabel}
@@ -101,10 +118,10 @@ const AppShell: React.FC = () => {
             <button
               type="button"
               onClick={() => handleNavigate('admin')}
-              className={`inline-flex items-center justify-center gap-1.5 px-3.5 lg:px-4 py-2 rounded-xl text-xs lg:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors min-h-[40px] lg:min-h-[44px] ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 lg:px-4 py-2 rounded-xl text-xs lg:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors min-h-[40px] lg:min-h-[44px] ${
                 activeTab === 'admin'
-                  ? 'bg-[#24140D] text-white'
-                  : 'bg-[#4A2C1D] text-white hover:bg-[#3B2216]'
+                  ? 'bg-accent-hover text-accent-fg'
+                  : 'bg-accent text-accent-fg hover:bg-accent-hover'
               }`}
             >
               <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -115,13 +132,13 @@ const AppShell: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 md:px-6 pt-6 pb-24 lg:pb-12">
+      <main className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-3.5 sm:px-4 md:px-6 pt-5 sm:pt-6 pb-24 lg:pb-12">
         <div className="sm:hidden mb-4 flex justify-end empty:hidden">
           <PWAInstallButton compact />
         </div>
 
         {dataError && (
-          <div className="mb-6 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs md:text-sm text-[#4A2C1D]">
+          <div className="mb-6 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-4 py-3 text-xs md:text-sm text-ink">
             {dataError}
           </div>
         )}
@@ -139,13 +156,22 @@ const AppShell: React.FC = () => {
         {activeTab === 'nun_tuihalte_tan' && (
           <NunTuihalteView onZoomPhoto={handleZoomPhoto} />
         )}
+        {activeTab === 'settings' && <SettingsView />}
         {activeTab === 'admin' && <AdminPanelView />}
       </main>
 
       {/* Desktop Footer */}
-      <footer className="hidden lg:block border-t border-[#E6DDD3] bg-white">
-        <div className="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between text-xs text-[#6E584B]">
-          <span>Republic Veng Branch KTP · Kristian Thalai Pawl</span>
+      <footer className="hidden lg:block border-t border-hairline bg-surface">
+        <div className="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between text-xs text-ink-muted">
+          <span className="inline-flex items-center gap-2">
+            <img
+              src={OFFICIAL_KTP_LOGO}
+              alt=""
+              aria-hidden="true"
+              className="w-5 h-5 object-contain"
+            />
+            <span>Republic Veng Branch KTP · Kristian Thalai Pawl</span>
+          </span>
           <span>Rawngbawl tura chhandam</span>
         </div>
       </footer>
@@ -153,9 +179,9 @@ const AppShell: React.FC = () => {
       {/* Mobile Fixed Bottom Tab Bar (< 1024px) */}
       <nav
         aria-label="Mobile Bottom Navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E6DDD3] pb-safe"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface/95 backdrop-blur-md border-t border-hairline pb-safe"
       >
-        <div className="grid grid-cols-6 h-[60px] items-center">
+        <div className="flex sm:grid sm:grid-cols-7 items-center h-[60px] overflow-x-auto no-scrollbar px-1.5 gap-1">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.key;
@@ -164,13 +190,13 @@ const AppShell: React.FC = () => {
                 key={item.key}
                 type="button"
                 onClick={() => handleNavigate(item.key)}
-                className={`flex flex-col items-center justify-center h-full px-1 transition-colors ${
-                  active ? 'text-[#4A2C1D]' : 'text-[#6E584B] hover:text-[#24140D]'
+                className={`flex flex-col items-center justify-center h-full px-2.5 sm:px-1 shrink-0 transition-colors ${
+                  active ? 'text-accent' : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 <Icon className={`w-5 h-5 ${active ? 'stroke-[2.4]' : 'stroke-[1.8]'}`} />
                 <span
-                  className={`mt-1 text-[10px] leading-none truncate max-w-full ${
+                  className={`mt-1 text-[10px] leading-none whitespace-nowrap ${
                     active ? 'font-bold' : 'font-medium'
                   }`}
                 >
@@ -200,9 +226,11 @@ const AppShell: React.FC = () => {
 export default function App() {
   return (
     <ErrorBoundary>
-      <KtpDataProvider>
-        <AppShell />
-      </KtpDataProvider>
+      <SettingsProvider>
+        <KtpDataProvider>
+          <AppShell />
+        </KtpDataProvider>
+      </SettingsProvider>
     </ErrorBoundary>
   );
 }
