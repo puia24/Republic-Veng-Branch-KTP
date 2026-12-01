@@ -1,0 +1,6 @@
+{
+  "name": "Republic Veng Branch KTP",
+  "description": "Official Progressive Web App for Republic Veng Branch KTP — Branch Thu Thar, Group News, Inkhawm Hun Ruat, Hruaitute, and Nun tuihalte tan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

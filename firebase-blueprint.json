@@ -1,0 +1,127 @@
+{
+  "entities": {
+    "Notice": {
+      "title": "Notice",
+      "description": "Branch Thu Thar (Branch announcements and news)",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "date": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 5000 },
+        "photoUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "date", "description"]
+    },
+    "GroupNews": {
+      "title": "GroupNews",
+      "description": "Group News for Petera, Johana, Paula, and Timothea Groups",
+      "type": "object",
+      "properties": {
+        "groupName": {
+          "type": "string",
+          "enum": ["Petera Group", "Johana Group", "Paula Group", "Timothea Group"]
+        },
+        "title": { "type": "string", "maxLength": 200 },
+        "date": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 5000 },
+        "photoUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupName", "title", "date", "description"]
+    },
+    "Program": {
+      "title": "Program",
+      "description": "Inkhawm Hun Ruat (Inkhawm and Fellowship schedules)",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "enum": ["Inkhawm", "Fellowship"] },
+        "date": { "type": "string", "maxLength": 100 },
+        "time": { "type": "string", "maxLength": 100 },
+        "venue": { "type": "string", "maxLength": 200 },
+        "hruaitu": { "type": "string", "maxLength": 200 },
+        "tantu": { "type": "string", "maxLength": 200 },
+        "speakerRole": { "type": "string", "maxLength": 200 },
+        "thusawitu": { "type": "string", "maxLength": 200 },
+        "thupui": { "type": "string", "maxLength": 300 },
+        "miHlatePualaTawngtai": { "type": "string", "maxLength": 200 },
+        "bibleChhiarRualHruaitu": { "type": "string", "maxLength": 200 },
+        "specialItem": { "type": "string", "maxLength": 300 },
+        "extraChanvos": { "type": "array" },
+        "notePawimawh": { "type": "string", "maxLength": 2000 },
+        "featured": { "type": "boolean" },
+        "sortOrder": { "type": "number" }
+      },
+      "required": ["title", "category", "date"]
+    },
+    "Hruaitu": {
+      "title": "Hruaitu",
+      "description": "Branch, Branch Committee, and Group Leaders",
+      "type": "object",
+      "properties": {
+        "section": { "type": "string", "enum": ["Branch", "Branch Committee", "Group"] },
+        "groupName": { "type": "string", "maxLength": 100 },
+        "name": { "type": "string", "maxLength": 200 },
+        "role": { "type": "string", "maxLength": 200 },
+        "subCommitteeRole": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "photoUrl": { "type": "string" },
+        "sortOrder": { "type": "number" }
+      },
+      "required": ["section", "name", "role"]
+    },
+    "NunTuihalteTan": {
+      "title": "NunTuihalteTan",
+      "description": "Outreach & spiritual care contacts for Nun tuihalte tan",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 200 },
+        "role": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "note": { "type": "string", "maxLength": 2000 },
+        "photoUrl": { "type": "string" },
+        "sortOrder": { "type": "number" }
+      },
+      "required": ["name", "role"]
+    },
+    "AuthorizedAdmin": {
+      "title": "AuthorizedAdmin",
+      "description": "Authorized Google accounts allowed to manage content",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "label": { "type": "string", "maxLength": 150 }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/Notice" },
+      "description": "Branch Thu Thar notices"
+    },
+    "/group_news/{newsId}": {
+      "schema": { "$ref": "#/entities/GroupNews" },
+      "description": "Group News updates"
+    },
+    "/programs/{programId}": {
+      "schema": { "$ref": "#/entities/Program" },
+      "description": "Inkhawm Hun Ruat schedules"
+    },
+    "/hruaitute/{leaderId}": {
+      "schema": { "$ref": "#/entities/Hruaitu" },
+      "description": "KTP Leaders directory"
+    },
+    "/nun_tuihalte_tan/{contactId}": {
+      "schema": { "$ref": "#/entities/NunTuihalteTan" },
+      "description": "Nun tuihalte tan care contacts"
+    },
+    "/authorized_admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AuthorizedAdmin" },
+      "description": "Authorized admin email allowlist"
+    }
+  }
+}
