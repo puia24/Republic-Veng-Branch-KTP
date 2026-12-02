@@ -28,14 +28,14 @@ const SOCIAL_PLATFORMS = [
     name: 'YouTube',
     handle: 'Republic Veng Branch KTP',
     description: 'Sermons, special items, and branch event recordings.',
-    url: 'https://www.youtube.com/results?search_query=Republic+Veng+Branch+KTP',
+    url: 'https://www.youtube.com/channel/UCcbYffWPwUUfNcOrQHcsqAw',
     icon: Youtube,
   },
   {
     name: 'Instagram',
-    handle: '@republicvengbranchktp',
+    handle: '@rep_veng_branch_ktp_official',
     description: 'Fellowship highlights, youth moments, and stories.',
-    url: 'https://www.instagram.com/',
+    url: 'https://www.instagram.com/rep_veng_branch_ktp_official?utm_source=ig_web_button_share_sheet&avpt=ZDNlZDc0MzIxNw==',
     icon: Instagram,
   },
 ];
