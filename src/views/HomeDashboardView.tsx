@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   ArrowRight,
-  Calendar,
   Download,
   Edit3,
   ExternalLink,
@@ -82,9 +81,14 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
               </div>
             </div>
 
-            <h1 className="mt-5 text-2xl sm:text-3xl md:text-4xl font-extrabold text-ink leading-tight">
-              Republic Veng Branch KTP
-            </h1>
+            <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-ink leading-tight">
+                Republic Veng Branch KTP
+              </h1>
+              <span className="text-xs sm:text-sm font-bold text-accent-soft tabular-nums">
+                Branch Din Kum : 1964
+              </span>
+            </div>
             <p className="mt-3 text-sm sm:text-base text-ink-muted leading-relaxed max-w-2xl">
               Branch Inkhawm leh Fellowship hun hrang hrang te, Branch leh Group thu tharte lo ngaihven la. Hruaitute i lo hriat a, biak duhna i neih chuah hetah hian biak theihna tur a awm bawk e.
             </p>
@@ -93,18 +97,10 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={() => onNavigate('programs')}
+              onClick={() => onNavigate('about')}
               className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover transition-colors min-h-[44px] whitespace-nowrap"
             >
-              <Calendar className="w-4 h-4 shrink-0" />
-              <span>Inkhawm Hun Ruat</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('notices')}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-hairline bg-canvas text-ink text-sm font-semibold hover:bg-subtle transition-colors min-h-[44px] whitespace-nowrap"
-            >
-              <span>Branch News</span>
+              <span>About</span>
               <ArrowRight className="w-4 h-4 shrink-0" />
             </button>
           </div>

@@ -5,7 +5,7 @@ import { uploadKtpPhoto } from '../lib/photoUtils';
 interface PhotoAttachmentFieldProps {
   value: string;
   onChange: (url: string) => void;
-  folder: 'notices' | 'group_news' | 'hruaitute' | 'nun_tuihalte_tan';
+  folder: 'notices' | 'group_news' | 'hruaitute' | 'nun_tuihalte_tan' | 'missionaries';
   label?: string;
 }
 

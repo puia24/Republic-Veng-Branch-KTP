@@ -38,6 +38,7 @@ import {
   HruaituDoc,
   HruaituSection,
   KTP_GROUPS,
+  MissionaryDoc,
   normalizeExtraChanvos,
   normalizeGroupName,
   normalizeHruaituSection,
@@ -55,6 +56,7 @@ export type AdminSection =
   | 'programs'
   | 'hruaitute'
   | 'nun_tuihalte_tan'
+  | 'missionaries'
   | 'group_stats'
   | 'authorized_admins';
 
@@ -68,6 +70,7 @@ const ADMIN_TABS: { key: AdminSection; label: string }[] = [
   { key: 'programs', label: 'Inkhawm Hun Ruat' },
   { key: 'hruaitute', label: 'Hruaitute' },
   { key: 'nun_tuihalte_tan', label: 'Nun Tuihalte Tan' },
+  { key: 'missionaries', label: 'Missionary' },
   { key: 'group_stats', label: 'Member Dinhmun' },
   { key: 'authorized_admins', label: 'Authorized Admins' },
 ];
@@ -142,6 +145,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ initialTab }) =>
     programs,
     hruaitute,
     nunTuihalteTan,
+    missionaries,
     groupMemberDinhmun,
     authorizedAdmins,
   } = useKtpData();
@@ -239,6 +243,19 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ initialTab }) =>
     sortOrder: 1,
   });
   const [showCareForm, setShowCareForm] = useState(false);
+
+  // Missionary Form State
+  const [editingMissionaryId, setEditingMissionaryId] = useState<string | null>(null);
+  const [missionaryForm, setMissionaryForm] = useState({
+    name: '',
+    groupName: 'Petera Group' as string,
+    chhuahKum: '',
+    awmMeknaHmun: '',
+    note: '',
+    photoUrl: '',
+    sortOrder: 1,
+  });
+  const [showMissionaryForm, setShowMissionaryForm] = useState(false);
 
   // Per-Group Member Dinhmun State
   type GroupDraftFields = {
@@ -871,6 +888,79 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ initialTab }) =>
         err,
         editingCareId ? OperationType.UPDATE : OperationType.CREATE,
         editingCareId ? `nun_tuihalte_tan/${editingCareId}` : 'nun_tuihalte_tan'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // --- MISSIONARY HANDLERS ---
+  const openNewMissionary = () => {
+    setEditingMissionaryId(null);
+    setMissionaryForm({
+      name: '',
+      groupName: 'Petera Group',
+      chhuahKum: '',
+      awmMeknaHmun: '',
+      note: '',
+      photoUrl: '',
+      sortOrder: missionaries.length + 1,
+    });
+    setShowMissionaryForm(true);
+  };
+
+  const openEditMissionary = (m: MissionaryDoc) => {
+    setEditingMissionaryId(m.id);
+    setMissionaryForm({
+      name: m.name,
+      groupName: normalizeGroupName(m.groupName),
+      chhuahKum: m.chhuahKum || '',
+      awmMeknaHmun: m.awmMeknaHmun || '',
+      note: m.note || '',
+      photoUrl: m.photoUrl || '',
+      sortOrder: m.sortOrder ?? 1,
+    });
+    setShowMissionaryForm(true);
+  };
+
+  const saveMissionary = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      !missionaryForm.name.trim() ||
+      !missionaryForm.chhuahKum.trim() ||
+      !missionaryForm.awmMeknaHmun.trim()
+    ) {
+      flashStatus('err', 'Name, chhuah kum, leh awm mekna hmun dah khat rawh.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const basePayload = {
+        name: missionaryForm.name.trim(),
+        groupName: normalizeGroupName(missionaryForm.groupName),
+        chhuahKum: missionaryForm.chhuahKum.trim(),
+        awmMeknaHmun: missionaryForm.awmMeknaHmun.trim(),
+        note: missionaryForm.note.trim(),
+        photoUrl: missionaryForm.photoUrl.trim(),
+        sortOrder: Number(missionaryForm.sortOrder) || 0,
+        updatedAt: serverTimestamp(),
+      };
+      if (editingMissionaryId) {
+        await updateDoc(doc(db, 'missionaries', editingMissionaryId), basePayload);
+        flashStatus('ok', 'Missionary updated.');
+      } else {
+        await addDoc(collection(db, 'missionaries'), {
+          ...basePayload,
+          createdAt: serverTimestamp(),
+        });
+        flashStatus('ok', 'Missionary added.');
+      }
+      setShowMissionaryForm(false);
+    } catch (err) {
+      reportWriteError(
+        err,
+        editingMissionaryId ? OperationType.UPDATE : OperationType.CREATE,
+        editingMissionaryId ? `missionaries/${editingMissionaryId}` : 'missionaries'
       );
     } finally {
       setSaving(false);
@@ -2360,6 +2450,202 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ initialTab }) =>
                     <Edit3 className="w-4 h-4" />
                   </button>
                   {renderDeleteButton('nun_tuihalte_tan', c.id)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 5B. MISSIONARIES */}
+      {activeTab === 'missionaries' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-heading text-lg font-bold text-ink">
+              Missionary-te ({missionaries.length})
+            </h2>
+            <button
+              type="button"
+              onClick={openNewMissionary}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover min-h-[44px]"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Missionary</span>
+            </button>
+          </div>
+
+          {showMissionaryForm && (
+            <form
+              onSubmit={saveMissionary}
+              className="bg-surface border border-hairline rounded-2xl p-5 md:p-6 space-y-4"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-heading text-base font-bold text-ink">
+                  {editingMissionaryId ? 'Edit Missionary' : 'Add Missionary'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowMissionaryForm(false)}
+                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-ink-muted hover:bg-subtle"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
+                    Hming (Name) *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Tv. Lalremruata"
+                    value={missionaryForm.name}
+                    onChange={(e) =>
+                      setMissionaryForm({ ...missionaryForm, name: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
+                    KTP Group *
+                  </label>
+                  <select
+                    value={missionaryForm.groupName}
+                    onChange={(e) =>
+                      setMissionaryForm({ ...missionaryForm, groupName: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                  >
+                    {KTP_GROUPS.map((g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
+                    Missionary-a chhuah kum *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. 2022"
+                    value={missionaryForm.chhuahKum}
+                    onChange={(e) =>
+                      setMissionaryForm({ ...missionaryForm, chhuahKum: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
+                    Awm mekna hmun *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Jharkhand Field"
+                    value={missionaryForm.awmMeknaHmun}
+                    onChange={(e) =>
+                      setMissionaryForm({ ...missionaryForm, awmMeknaHmun: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
+                    Sort Order
+                  </label>
+                  <input
+                    type="number"
+                    value={missionaryForm.sortOrder}
+                    onChange={(e) =>
+                      setMissionaryForm({
+                        ...missionaryForm,
+                        sortOrder: Number(e.target.value),
+                      })
+                    }
+                    className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-ink mb-1.5">
+                  Chawimawina / Thuziak (Optional)
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="Rawngbawlna chungchang emaw chawimawina thu..."
+                  value={missionaryForm.note}
+                  onChange={(e) =>
+                    setMissionaryForm({ ...missionaryForm, note: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink"
+                />
+              </div>
+
+              <PhotoAttachmentField
+                value={missionaryForm.photoUrl}
+                onChange={(url) => setMissionaryForm({ ...missionaryForm, photoUrl: url })}
+                folder="missionaries"
+                label="Thlalak (Photo - Optional)"
+              />
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowMissionaryForm(false)}
+                  className="px-4 py-2.5 rounded-xl border border-hairline text-sm font-semibold text-ink-muted min-h-[44px]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2.5 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover min-h-[44px] disabled:opacity-60"
+                >
+                  {saving
+                    ? 'Saving...'
+                    : editingMissionaryId
+                      ? 'Update Missionary'
+                      : 'Save Missionary'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div className="space-y-3">
+            {missionaries.map((m) => (
+              <div
+                key={m.id}
+                className="bg-surface border border-hairline rounded-2xl p-4 flex items-center justify-between gap-4"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs text-ink-muted">
+                    {m.groupName} · Kum {m.chhuahKum} · {m.awmMeknaHmun} · #{m.sortOrder ?? 0}
+                  </p>
+                  <h3 className="text-sm md:text-base font-bold text-ink truncate">
+                    {m.name}
+                  </h3>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => openEditMissionary(m)}
+                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-hairline text-accent hover:bg-subtle"
+                    aria-label={`Edit ${m.name}`}
+                  >
+                    <Edit3 className="w-4 h-4" />
+                  </button>
+                  {renderDeleteButton('missionaries', m.id)}
                 </div>
               </div>
             ))}

@@ -9,6 +9,7 @@ import {
   GroupNewsDoc,
   HruaituDoc,
   KTP_GROUPS,
+  MissionaryDoc,
   normalizeExtraChanvos,
   normalizeGroupName,
   NoticeDoc,
@@ -50,6 +51,7 @@ interface KtpDataContextValue {
   programs: ProgramDoc[];
   hruaitute: HruaituDoc[];
   nunTuihalteTan: NunTuihalteTanDoc[];
+  missionaries: MissionaryDoc[];
   groupMemberDinhmun: GroupMemberDinhmunDoc[];
   branchDinhmun: BranchDinhmunDoc;
   authorizedAdmins: AuthorizedAdminDoc[];
@@ -77,6 +79,7 @@ export const KtpDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [programs, setPrograms] = useState<ProgramDoc[]>([]);
   const [hruaitute, setHruaitute] = useState<HruaituDoc[]>([]);
   const [nunTuihalteTan, setNunTuihalteTan] = useState<NunTuihalteTanDoc[]>([]);
+  const [missionaries, setMissionaries] = useState<MissionaryDoc[]>([]);
   const [groupMemberDinhmun, setGroupMemberDinhmun] =
     useState<GroupMemberDinhmunDoc[]>(DEFAULT_GROUP_DINHMUN);
   const [legacyBranchDinhmun, setLegacyBranchDinhmun] =
@@ -89,6 +92,7 @@ export const KtpDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     programs: false,
     hruaitute: false,
     nunTuihalteTan: false,
+    missionaries: false,
   });
   const [dataError, setDataError] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -405,6 +409,41 @@ export const KtpDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
     );
 
+    const unsubMissionaries = onSnapshot(
+      collection(db, 'missionaries'),
+      (snap) => {
+        const rows: MissionaryDoc[] = snap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            name: String(data.name ?? ''),
+            groupName: String(data.groupName ?? ''),
+            chhuahKum: String(data.chhuahKum ?? ''),
+            awmMeknaHmun: String(data.awmMeknaHmun ?? ''),
+            note: data.note ? String(data.note) : '',
+            photoUrl: data.photoUrl ? String(data.photoUrl) : undefined,
+            sortOrder:
+              typeof data.sortOrder === 'number'
+                ? data.sortOrder
+                : Number(data.sortOrder ?? 999),
+            createdAt: data.createdAt,
+            updatedAt: data.updatedAt,
+          };
+        });
+        rows.sort((a, b) => {
+          const orderDiff = (a.sortOrder ?? 999) - (b.sortOrder ?? 999);
+          if (orderDiff !== 0) return orderDiff;
+          return a.name.localeCompare(b.name);
+        });
+        setMissionaries(rows);
+        setLoadedFlags((prev) => ({ ...prev, missionaries: true }));
+      },
+      (error) => {
+        logFirestoreSnapshotError(error, OperationType.LIST, 'missionaries');
+        setLoadedFlags((prev) => ({ ...prev, missionaries: true }));
+      }
+    );
+
     return () => {
       unsubNotices();
       unsubGroupNews();
@@ -412,6 +451,7 @@ export const KtpDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       unsubHruaitute();
       unsubNunTuihalte();
       unsubBranchDinhmun();
+      unsubMissionaries();
     };
   }, []);
 
@@ -502,7 +542,8 @@ export const KtpDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     loadedFlags.groupNews &&
     loadedFlags.programs &&
     loadedFlags.hruaitute &&
-    loadedFlags.nunTuihalteTan
+    loadedFlags.nunTuihalteTan &&
+    loadedFlags.missionaries
   );
 
   const value = useMemo<KtpDataContextValue>(
@@ -512,6 +553,7 @@ export const KtpDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       programs,
       hruaitute,
       nunTuihalteTan,
+      missionaries,
       groupMemberDinhmun,
       branchDinhmun,
       authorizedAdmins,
@@ -530,6 +572,7 @@ export const KtpDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       programs,
       hruaitute,
       nunTuihalteTan,
+      missionaries,
       groupMemberDinhmun,
       branchDinhmun,
       authorizedAdmins,

@@ -1,11 +1,11 @@
 # Security Specification — Republic Veng Branch KTP Firestore Rules
 
 ## 1. Data Invariants
-1. All public branch content collections (`notices`, `group_news`, `programs`, `hruaitute`, `nun_tuihalte_tan`, `group_stats`) are readable publicly (`get`, `list`), while all writes (`create`, `update`, `delete`) are strictly restricted to verified, authorized admins (`puia4mlbb@gmail.com` or verified users listed in `/authorized_admins`).
+1. All public branch content collections (`notices`, `group_news`, `programs`, `hruaitute`, `nun_tuihalte_tan`, `group_stats`, `missionaries`) are readable publicly (`get`, `list`), while all writes (`create`, `update`, `delete`) are strictly restricted to verified, authorized admins (`puia4mlbb@gmail.com` or verified users listed in `/authorized_admins`).
 2. `authorized_admins` contains admin email PII and is **never** publicly readable; `list` is strictly restricted to verified authorized admins, and `get` is restricted to authorized admins or the signed-in user checking their own lowercase email doc ID.
 3. Every written document must pass its `isValid[Entity](incoming())` validator with strict `hasAll` / `hasOnly` key allowlists, explicit type checks, and bounded string/array `.size()` limits to prevent shadow fields and payload bloat.
 4. Super Admin (`puia4mlbb@gmail.com`) cannot be removed via `delete` on `authorized_admins`.
-5. Single-document path variables (`noticeId`, `newsId`, `programId`, `leaderId`, `contactId`, `docId`) must pass `isValidId()`, and `adminId` must pass `isValidAdminDocId()`.
+5. Single-document path variables (`noticeId`, `newsId`, `programId`, `leaderId`, `contactId`, `docId`, `missionaryId`) must pass `isValidId()`, and `adminId` must pass `isValidAdminDocId()`.
 
 ## 2. Dirty Dozen Adversarial Payloads (Must All Fail with `PERMISSION_DENIED`)
 1. **Unauthenticated Create on Notices**: `{ "title": "Spam", "date": "1 Dec 2026", "description": "Hack" }` (no auth) -> DENIED.

@@ -165,6 +165,23 @@ service cloud.firestore {
         && (!('label' in data) || (data.label is string && data.label.size() <= 150));
     }
 
+    function isValidMissionary(data) {
+      return data.keys().hasAll(['name', 'groupName', 'chhuahKum', 'awmMeknaHmun'])
+        && data.keys().hasOnly([
+          'name', 'groupName', 'chhuahKum', 'awmMeknaHmun',
+          'note', 'photoUrl', 'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.groupName is string && data.groupName.size() > 0 && data.groupName.size() <= 100
+        && data.chhuahKum is string && data.chhuahKum.size() > 0 && data.chhuahKum.size() <= 40
+        && data.awmMeknaHmun is string && data.awmMeknaHmun.size() > 0 && data.awmMeknaHmun.size() <= 200
+        && isOptionalString(data, 'note', 2000)
+        && isOptionalString(data, 'photoUrl', 800000)
+        && (!('sortOrder' in data) || data.sortOrder == null || data.sortOrder is number)
+        && isOptionalTimestampLike(data, 'createdAt')
+        && isOptionalTimestampLike(data, 'updatedAt');
+    }
+
     // --- COLLECTIONS ---
     match /notices/{noticeId} {
       allow get: if isValidId(noticeId);
@@ -212,6 +229,14 @@ service cloud.firestore {
       allow create: if isValidId(docId) && isAuthorizedAdmin() && isValidBranchDinhmun(incoming());
       allow update: if isValidId(docId) && isAuthorizedAdmin() && isValidBranchDinhmun(incoming());
       allow delete: if isValidId(docId) && isAuthorizedAdmin();
+    }
+
+    match /missionaries/{missionaryId} {
+      allow get: if isValidId(missionaryId);
+      allow list: if true;
+      allow create: if isValidId(missionaryId) && isAuthorizedAdmin() && isValidMissionary(incoming());
+      allow update: if isValidId(missionaryId) && isAuthorizedAdmin() && isValidMissionary(incoming());
+      allow delete: if isValidId(missionaryId) && isAuthorizedAdmin();
     }
 
     match /authorized_admins/{adminId} {

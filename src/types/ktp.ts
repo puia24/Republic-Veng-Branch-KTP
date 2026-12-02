@@ -88,6 +88,19 @@ export interface AuthorizedAdminDoc {
   label?: string;
 }
 
+export interface MissionaryDoc {
+  id: string;
+  name: string;
+  groupName: string;
+  chhuahKum: string;
+  awmMeknaHmun: string;
+  note?: string;
+  photoUrl?: string;
+  sortOrder?: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
 export interface GroupMemberDinhmunDoc {
   id: string;
   groupName: KtpGroupName | string;
@@ -132,11 +145,13 @@ export interface NotificationPreferences {
 
 export type AppTab =
   | 'home'
+  | 'about'
   | 'notices'
   | 'group_news'
   | 'programs'
   | 'hruaitute'
   | 'member_dinhmun'
+  | 'missionary'
   | 'nun_tuihalte_tan'
   | 'settings'
   | 'admin';

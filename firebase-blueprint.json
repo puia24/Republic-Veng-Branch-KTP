@@ -117,6 +117,26 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["mipa", "hmeichhia"]
+    },
+    "Missionary": {
+      "title": "Missionary",
+      "description": "Branch member missionaries honored by Republic Veng Branch KTP",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 200 },
+        "groupName": {
+          "type": "string",
+          "enum": ["Petera Group", "Johana Group", "Paula Group", "Timothea Group"]
+        },
+        "chhuahKum": { "type": "string", "maxLength": 40 },
+        "awmMeknaHmun": { "type": "string", "maxLength": 200 },
+        "note": { "type": "string", "maxLength": 2000 },
+        "photoUrl": { "type": "string" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "groupName", "chhuahKum", "awmMeknaHmun"]
     }
   },
   "firestore": {
@@ -147,6 +167,10 @@
     "/group_stats/{docId}": {
       "schema": { "$ref": "#/entities/BranchDinhmun" },
       "description": "Group-wise Member Dinhmun stats aggregated into Branch Dinhmun"
+    },
+    "/missionaries/{missionaryId}": {
+      "schema": { "$ref": "#/entities/Missionary" },
+      "description": "Branch member missionaries directory and honor roll"
     }
   }
 }

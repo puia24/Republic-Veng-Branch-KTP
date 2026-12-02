@@ -72,7 +72,7 @@ export interface UploadedPhotoResult {
  */
 export async function uploadKtpPhoto(
   file: File,
-  folder: 'notices' | 'group_news' | 'hruaitute' | 'nun_tuihalte_tan'
+  folder: 'notices' | 'group_news' | 'hruaitute' | 'nun_tuihalte_tan' | 'missionaries'
 ): Promise<UploadedPhotoResult> {
   if (!file.type.startsWith('image/')) {
     throw new Error('Please choose a valid image file (JPG, PNG, or WebP).');
