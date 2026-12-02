@@ -1,7 +1,6 @@
 import React from 'react';
-import { Calendar, Download, Edit3, Globe, MapPin, Users, ZoomIn } from 'lucide-react';
+import { Calendar, Edit3, Globe, MapPin, Users } from 'lucide-react';
 import { useKtpData } from '../context/KtpDataContext';
-import { downloadPhotoHighClarity } from '../lib/photoUtils';
 import { getInitials, normalizeGroupName } from '../types/ktp';
 
 interface MissionaryViewProps {
@@ -56,7 +55,7 @@ export const MissionaryView: React.FC<MissionaryViewProps> = ({
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="bg-surface border border-hairline rounded-2xl p-5 h-72 animate-pulse"
+              className="bg-surface border border-hairline rounded-2xl p-5 h-44 animate-pulse"
             />
           ))}
         </div>
@@ -74,106 +73,72 @@ export const MissionaryView: React.FC<MissionaryViewProps> = ({
             return (
               <article
                 key={m.id}
-                className="bg-surface border border-hairline rounded-2xl overflow-hidden flex flex-col justify-between shadow-[0_1px_3px_rgba(0,0,0,0.04)] min-w-0"
+                className="bg-surface border border-hairline rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)] min-w-0"
               >
-                <div>
+                <div className="flex items-start gap-4 min-w-0">
                   {m.photoUrl ? (
-                    <div className="relative aspect-[4/3] bg-subtle overflow-hidden group">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onZoomPhoto(
-                            m.photoUrl!,
-                            m.name,
-                            `${groupLabel} · ${m.awmMeknaHmun}`
-                          )
-                        }
-                        className="w-full h-full block focus:outline-none"
-                        aria-label={`Zoom photo of ${m.name}`}
-                      >
-                        <img
-                          src={m.photoUrl}
-                          alt={m.name}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
-                        />
-                      </button>
-                      <div className="absolute bottom-2.5 right-2.5 flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onZoomPhoto(
-                              m.photoUrl!,
-                              m.name,
-                              `${groupLabel} · ${m.awmMeknaHmun}`
-                            )
-                          }
-                          className="min-h-[36px] min-w-[36px] rounded-lg bg-[#24140D]/75 text-white flex items-center justify-center hover:bg-[#24140D]"
-                          aria-label="Zoom photo"
-                        >
-                          <ZoomIn className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void downloadPhotoHighClarity(m.photoUrl!, m.name)}
-                          className="min-h-[36px] min-w-[36px] rounded-lg bg-[#24140D]/75 text-white flex items-center justify-center hover:bg-[#24140D]"
-                          aria-label="Download photo"
-                        >
-                          <Download className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onZoomPhoto(
+                          m.photoUrl!,
+                          m.name,
+                          `${groupLabel} · ${m.awmMeknaHmun}`
+                        )
+                      }
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-subtle border border-hairline shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent group"
+                      aria-label={`View photo of ${m.name}`}
+                    >
+                      <img
+                        src={m.photoUrl}
+                        alt={m.name}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                      />
+                    </button>
                   ) : (
-                    <div className="aspect-[4/3] bg-subtle flex items-center justify-center border-b border-divider">
-                      <div className="w-20 h-20 rounded-full bg-surface border border-hairline flex items-center justify-center text-2xl font-extrabold text-accent">
-                        {getInitials(m.name)}
-                      </div>
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-accent text-accent-fg flex items-center justify-center font-heading font-bold text-lg sm:text-xl shrink-0">
+                      {getInitials(m.name)}
                     </div>
                   )}
 
-                  <div className="p-5 space-y-3">
-                    <div>
-                      <p className="text-xs font-semibold text-accent-soft inline-flex items-center gap-1.5">
-                        <Users className="w-3.5 h-3.5 shrink-0" />
-                        <span>{groupLabel}</span>
-                      </p>
-                      <h2 className="mt-1 text-lg font-bold text-ink break-words">
-                        {m.name}
-                      </h2>
-                    </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-accent-soft inline-flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{groupLabel}</span>
+                    </p>
+                    <h2 className="mt-0.5 text-base md:text-lg font-bold text-ink leading-snug break-words">
+                      {m.name}
+                    </h2>
 
-                    <dl className="space-y-2 pt-2 border-t border-divider text-sm">
-                      <div className="flex items-start gap-2">
-                        <Calendar className="w-4 h-4 text-accent-soft shrink-0 mt-0.5" />
-                        <div>
-                          <dt className="text-[11px] font-medium text-ink-muted">
-                            Missionary-a chhuah kum
-                          </dt>
-                          <dd className="font-semibold text-ink tabular-nums">
+                    <dl className="mt-2.5 space-y-1.5 text-xs sm:text-sm">
+                      <div className="flex items-start gap-1.5 text-ink-muted">
+                        <Calendar className="w-3.5 h-3.5 text-accent-soft shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <span className="text-ink-muted">Chhuah kum: </span>
+                          <span className="font-semibold text-ink tabular-nums">
                             {m.chhuahKum}
-                          </dd>
+                          </span>
                         </div>
                       </div>
-                      <div className="flex items-start gap-2">
-                        <MapPin className="w-4 h-4 text-accent-soft shrink-0 mt-0.5" />
-                        <div>
-                          <dt className="text-[11px] font-medium text-ink-muted">
-                            Awm mekna hmun
-                          </dt>
-                          <dd className="font-semibold text-ink break-words">
+                      <div className="flex items-start gap-1.5 text-ink-muted">
+                        <MapPin className="w-3.5 h-3.5 text-accent-soft shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <span className="text-ink-muted">Awmna hmun: </span>
+                          <span className="font-semibold text-ink break-words">
                             {m.awmMeknaHmun}
-                          </dd>
+                          </span>
                         </div>
                       </div>
                     </dl>
-
-                    {m.note && (
-                      <p className="pt-2 border-t border-divider text-xs text-ink-muted leading-relaxed whitespace-pre-line break-words">
-                        {m.note}
-                      </p>
-                    )}
                   </div>
                 </div>
+
+                {m.note && (
+                  <p className="pt-3 border-t border-divider text-xs sm:text-sm text-ink-muted leading-relaxed whitespace-pre-line break-words">
+                    {m.note}
+                  </p>
+                )}
               </article>
             );
           })}
