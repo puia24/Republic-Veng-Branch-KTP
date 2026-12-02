@@ -1,28 +1,55 @@
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { storage } from './firebase';
 
-function loadImageElement(file: File): Promise<HTMLImageElement> {
+let storageUnavailable = false;
+
+async function decodeImageSource(file: File): Promise<{
+  source: CanvasImageSource;
+  width: number;
+  height: number;
+  cleanup: () => void;
+}> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      return {
+        source: bitmap,
+        width: bitmap.width,
+        height: bitmap.height,
+        cleanup: () => bitmap.close(),
+      };
+    } catch {
+      // Fallback to object URL Image decoding
+    }
+  }
+
+  const objectUrl = URL.createObjectURL(file);
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error('Could not decode image file.'));
-      img.src = String(reader.result);
+    const img = new Image();
+    img.onload = () => {
+      resolve({
+        source: img,
+        width: img.naturalWidth || img.width,
+        height: img.naturalHeight || img.height,
+        cleanup: () => URL.revokeObjectURL(objectUrl),
+      });
     };
-    reader.onerror = () => reject(new Error('Could not read image file.'));
-    reader.readAsDataURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Could not decode image file.'));
+    };
+    img.src = objectUrl;
   });
 }
 
-async function compressImageToBlob(
-  file: File,
-  maxDimension: number,
-  quality: number
-): Promise<{ blob: Blob; dataUrl: string }> {
-  const img = await loadImageElement(file);
-  let width = img.naturalWidth || img.width;
-  let height = img.naturalHeight || img.height;
+function drawResizedCanvas(
+  source: CanvasImageSource,
+  srcWidth: number,
+  srcHeight: number,
+  maxDimension: number
+): HTMLCanvasElement {
+  let width = srcWidth;
+  let height = srcHeight;
 
   if (width > maxDimension || height > maxDimension) {
     if (width >= height) {
@@ -43,10 +70,12 @@ async function compressImageToBlob(
   }
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, 0, 0, width, height);
+  ctx.drawImage(source, 0, 0, width, height);
+  return canvas;
+}
 
-  const dataUrl = canvas.toDataURL('image/jpeg', quality);
-  const blob = await new Promise<Blob>((resolve, reject) => {
+function canvasToBlobFast(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
+  return new Promise((resolve, reject) => {
     canvas.toBlob(
       (result) => {
         if (result) resolve(result);
@@ -56,8 +85,22 @@ async function compressImageToBlob(
       quality
     );
   });
+}
 
-  return { blob, dataUrl };
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error('Upload timed out')), ms);
+    promise.then(
+      (val) => {
+        window.clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        window.clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
 }
 
 export interface UploadedPhotoResult {
@@ -66,9 +109,9 @@ export interface UploadedPhotoResult {
 }
 
 /**
- * Uploads a photo to Firebase Storage at high clarity (up to 2048px, 92% JPEG).
- * If Firebase Storage is unavailable or blocked by bucket rules/CORS, falls back
- * gracefully to an embedded high-clarity JPEG data URL sized safely for Firestore (< 450KB).
+ * Compresses the photo quickly (single native decode via createImageBitmap / objectURL),
+ * tries Firebase Storage with a 2.5s timeout if available, and otherwise immediately
+ * returns an optimized JPEG data URL sized safely within Firestore document limits.
  */
 export async function uploadKtpPhoto(
   file: File,
@@ -78,24 +121,38 @@ export async function uploadKtpPhoto(
     throw new Error('Please choose a valid image file (JPG, PNG, or WebP).');
   }
 
+  const decoded = await decodeImageSource(file);
   try {
-    const { blob } = await compressImageToBlob(file, 2048, 0.92);
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const objectRef = ref(storage, `${folder}/${Date.now()}_${safeName}`);
-    await uploadBytes(objectRef, blob, { contentType: 'image/jpeg' });
-    const downloadUrl = await getDownloadURL(objectRef);
-    return { url: downloadUrl, viaStorage: true };
-  } catch {
-    // Fallback to high-clarity embedded data URL sized under Firestore's 1MB document limit
-    let quality = 0.86;
-    let maxDim = 1440;
-    let result = await compressImageToBlob(file, maxDim, quality);
-    while (result.dataUrl.length > 650_000 && maxDim >= 720) {
-      maxDim = Math.round(maxDim * 0.78);
-      quality = Math.max(0.72, quality - 0.06);
-      result = await compressImageToBlob(file, maxDim, quality);
+    let maxDim = 1280;
+    let quality = 0.84;
+    let canvas = drawResizedCanvas(decoded.source, decoded.width, decoded.height, maxDim);
+
+    if (!storageUnavailable) {
+      try {
+        const blob = await canvasToBlobFast(canvas, 0.88);
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const objectRef = ref(storage, `${folder}/${Date.now()}_${safeName}`);
+        await withTimeout(
+          uploadBytes(objectRef, blob, { contentType: 'image/jpeg' }),
+          2500
+        );
+        const downloadUrl = await withTimeout(getDownloadURL(objectRef), 2000);
+        return { url: downloadUrl, viaStorage: true };
+      } catch {
+        storageUnavailable = true;
+      }
     }
-    return { url: result.dataUrl, viaStorage: false };
+
+    let dataUrl = canvas.toDataURL('image/jpeg', quality);
+    while (dataUrl.length > 580_000 && maxDim >= 640) {
+      maxDim = Math.round(maxDim * 0.78);
+      quality = Math.max(0.7, quality - 0.07);
+      canvas = drawResizedCanvas(decoded.source, decoded.width, decoded.height, maxDim);
+      dataUrl = canvas.toDataURL('image/jpeg', quality);
+    }
+    return { url: dataUrl, viaStorage: false };
+  } finally {
+    decoded.cleanup();
   }
 }
 

@@ -38,6 +38,8 @@ export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const storage = getStorage(app);
+storage.maxUploadRetryTime = 2500;
+storage.maxOperationRetryTime = 2500;
 
 export enum OperationType {
   CREATE = 'create',

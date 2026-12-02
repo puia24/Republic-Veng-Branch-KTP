@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
-import { Award, Calendar, Download, Edit3, Globe, MapPin, Users, ZoomIn } from 'lucide-react';
+import React from 'react';
+import { Calendar, Download, Edit3, Globe, MapPin, Users, ZoomIn } from 'lucide-react';
 import { useKtpData } from '../context/KtpDataContext';
 import { downloadPhotoHighClarity } from '../lib/photoUtils';
-import { getInitials, KTP_GROUPS, normalizeGroupName } from '../types/ktp';
+import { getInitials, normalizeGroupName } from '../types/ktp';
 
 interface MissionaryViewProps {
   onZoomPhoto: (photoUrl: string, title: string, subtitle?: string) => void;
@@ -14,30 +14,18 @@ export const MissionaryView: React.FC<MissionaryViewProps> = ({
   onManage,
 }) => {
   const { missionaries, isAuthorizedAdmin, loading } = useKtpData();
-  const [selectedGroup, setSelectedGroup] = useState<'All' | string>('All');
-
-  const filtered = useMemo(() => {
-    if (selectedGroup === 'All') return missionaries;
-    return missionaries.filter(
-      (m) => normalizeGroupName(m.groupName) === selectedGroup
-    );
-  }, [missionaries, selectedGroup]);
 
   return (
     <div className="space-y-6 min-w-0">
-      {/* Tribute Header */}
+      {/* Header */}
       <section className="bg-subtle border border-hairline rounded-2xl p-5 sm:p-6 md:p-7">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="space-y-2 max-w-3xl">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-accent-soft">
-              <Award className="w-4 h-4 text-accent" />
-              <span>Chawimawina · Republic Veng Branch KTP</span>
-            </div>
             <h1 className="text-2xl md:text-3xl font-extrabold text-ink">
               Branch Member Missionary-te
             </h1>
             <p className="text-sm text-ink-muted leading-relaxed">
-              Lalpa hming avanga Chanchin Tha hril tura pen chhuak Branch member Missionary-te hi hna ropui tak thawktu an nih avangin he hmunah hian anmahni chawimawina leh hriatrengna atan tarlan an ni.
+              Lalpa hming avanga Chanchin Tha hril tura pen chhuak Branch member Missionary-te hi kan chhuang takzet a. An rawngbawl zelna turah member ten i tawngtaipui thin ang u.
             </p>
           </div>
 
@@ -62,27 +50,6 @@ export const MissionaryView: React.FC<MissionaryViewProps> = ({
         </div>
       </section>
 
-      {/* Group Filter */}
-      <div className="flex items-center gap-1.5 p-1.5 bg-subtle border border-hairline rounded-xl overflow-x-auto no-scrollbar">
-        {(['All', ...KTP_GROUPS] as const).map((group) => {
-          const active = selectedGroup === group;
-          return (
-            <button
-              key={group}
-              type="button"
-              onClick={() => setSelectedGroup(group)}
-              className={`px-3.5 py-2 rounded-lg text-xs md:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors min-h-[40px] ${
-                active
-                  ? 'bg-accent text-accent-fg shadow-sm'
-                  : 'text-ink-muted hover:text-ink hover:bg-surface/60'
-              }`}
-            >
-              {group === 'All' ? 'All Groups' : group}
-            </button>
-          );
-        })}
-      </div>
-
       {/* Missionary Grid */}
       {loading && missionaries.length === 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -93,18 +60,16 @@ export const MissionaryView: React.FC<MissionaryViewProps> = ({
             />
           ))}
         </div>
-      ) : filtered.length === 0 ? (
+      ) : missionaries.length === 0 ? (
         <div className="bg-surface border border-hairline rounded-2xl p-8 text-center">
           <Globe className="w-8 h-8 text-accent-soft mx-auto mb-2" />
           <p className="text-sm font-medium text-ink">
-            {selectedGroup === 'All'
-              ? 'Missionary chanchin dah luh a la awm rih lo.'
-              : `${selectedGroup} atanga Missionary dah luh a la awm rih lo.`}
+            Missionary chanchin dah luh a la awm rih lo.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filtered.map((m) => {
+          {missionaries.map((m) => {
             const groupLabel = normalizeGroupName(m.groupName) || m.groupName;
             return (
               <article
