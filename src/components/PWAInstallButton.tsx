@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, Share, WifiOff, X } from 'lucide-react';
+import { Download, Share, Smartphone, WifiOff, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 
@@ -36,8 +36,8 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
             compact ? 'px-3 py-2 text-xs font-semibold' : 'px-4 py-2 text-sm font-semibold'
           }`}
         >
-          <Download className="w-4 h-4 shrink-0" />
-          <span>Install App</span>
+          <Smartphone className="w-4 h-4 shrink-0" />
+          <span>Install on iOS (Free)</span>
         </button>
 
         {showIOSGuide && (
@@ -49,9 +49,14 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
           >
             <div className="w-full max-w-sm rounded-2xl bg-surface border border-hairline p-6 shadow-xl">
               <div className="flex items-start justify-between gap-4">
-                <h3 id="ios-install-title" className="text-lg font-bold text-ink">
-                  Install Republic Veng Branch KTP
-                </h3>
+                <div>
+                  <p className="text-xs font-semibold text-accent-soft">
+                    A thlawna Install Dan (App Store a ngai lo)
+                  </p>
+                  <h3 id="ios-install-title" className="mt-0.5 text-lg font-bold text-ink">
+                    Install on iPhone / iPad
+                  </h3>
+                </div>
                 <button
                   type="button"
                   onClick={() => setShowIOSGuide(false)}
@@ -61,21 +66,27 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <ol className="mt-4 space-y-3 text-sm text-ink">
+              <ol className="mt-4 space-y-3 text-sm text-ink leading-relaxed">
                 <li className="flex items-start gap-2.5">
-                  <span className="font-bold tabular-nums">1.</span>
+                  <span className="font-bold tabular-nums text-accent">1.</span>
                   <span>
-                    Tap the{' '}
-                    <strong className="inline-flex items-center gap-1">
-                      Share <Share className="w-3.5 h-3.5 inline" />
-                    </strong>{' '}
-                    button in your Safari toolbar.
+                    <strong>Safari</strong> browser-ah hawng rawh (WhatsApp/Facebook chhung atanga hawn a nih chuan <em>Open in Safari</em> hmet hmasa rawh).
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="font-bold tabular-nums">2.</span>
+                  <span className="font-bold tabular-nums text-accent">2.</span>
                   <span>
-                    Scroll down and select <strong>Add to Home Screen</strong>.
+                    Browser mawng lam emaw chung lama{' '}
+                    <strong className="inline-flex items-center gap-1">
+                      Share <Share className="w-3.5 h-3.5 inline" />
+                    </strong>{' '}
+                    icon hmet rawh.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="font-bold tabular-nums text-accent">3.</span>
+                  <span>
+                    Scroll thla la <strong>Add to Home Screen</strong> thlangin <strong>Add</strong> hmet rawh.
                   </span>
                 </li>
               </ol>
@@ -84,7 +95,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
                 onClick={() => setShowIOSGuide(false)}
                 className="mt-6 w-full rounded-xl bg-accent py-2.5 text-sm font-semibold text-accent-fg hover:bg-accent-hover transition-colors min-h-[44px]"
               >
-                Got it
+                Aw le / Got it
               </button>
             </div>
           </div>

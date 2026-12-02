@@ -323,9 +323,9 @@ export const SettingsView: React.FC = () => {
       {/* App Install Section */}
       <section className="bg-surface border border-hairline rounded-2xl p-5 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-bold text-ink">Install App (PWA)</h2>
-          <p className="text-xs text-ink-muted mt-0.5">
-            Phone emaw computer home screen-ah dah la, app anga hman theih a ni
+          <h2 className="text-base font-bold text-ink">Install App (A thlawn — Free PWA)</h2>
+          <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">
+            App Store / Play Store ngai lovin phone Home Screen-ah a thlawna install theih a ni (iOS: Safari Share &rarr; Add to Home Screen; Android: Chrome &rarr; Install App).
           </p>
         </div>
         <PWAInstallButton />
