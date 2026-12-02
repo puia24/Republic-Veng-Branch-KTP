@@ -16,7 +16,7 @@ export default defineConfig(() => {
         manifest: {
           id: '/',
           name: 'Republic Veng Branch KTP',
-          short_name: 'RVB KTP',
+          short_name: 'KTP Republic Veng',
           description: 'Official Progressive Web App for Republic Veng Branch KTP — Branch Thu Thar, Group News, Inkhawm Hun Ruat, Hruaitute, and Nun tuihalte tan.',
           theme_color: '#4A2C1D',
           background_color: '#FAF7F4',
