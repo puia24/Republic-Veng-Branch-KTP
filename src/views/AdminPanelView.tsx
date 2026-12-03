@@ -1076,7 +1076,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ initialTab }) =>
         <div className="flex items-center gap-3">
           <img
             src="/assets/aistudio/KTP_LOGO_RGB_353e1be9.png"
-            alt="Official KTP Logo"
+            alt="Official KṬP Logo"
             referrerPolicy="no-referrer"
             className="w-12 h-12 object-contain shrink-0"
           />
@@ -1647,7 +1647,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ initialTab }) =>
                       onChange={(e) =>
                         setProgramForm({ ...programForm, title: e.target.value })
                       }
-                      placeholder="e.g. KTP Inkhawm"
+                      placeholder="e.g. KṬP Inkhawm"
                       className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink min-h-[44px]"
                     />
                   </div>
@@ -2510,7 +2510,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ initialTab }) =>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-1.5">
-                    KTP Group *
+                    KṬP Group *
                   </label>
                   <select
                     value={missionaryForm.groupName}

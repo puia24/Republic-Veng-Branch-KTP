@@ -36,8 +36,8 @@ const THEME_CHOICES: ThemeChoice[] = [
   },
   {
     id: 'ktp_sky',
-    label: 'KTP Sky & White',
-    description: 'Official KTP logo pawla thlurbing theme',
+    label: 'KṬP Sky & White',
+    description: 'Official KṬP logo pawla thlurbing theme',
     swatches: ['#F3F8FE', '#78AAE6', '#1F4E8C'],
     icon: Palette,
   },
@@ -98,7 +98,7 @@ export const SettingsView: React.FC = () => {
       }
     }
     const ok = await sendLocalNotification(
-      'Republic Veng Branch KTP',
+      'Republic Veng Branch KṬP',
       'Notification a thleng tha e. Branch leh Group thu tharte i hre zung zung thei ang.'
     );
     setTestFeedback(

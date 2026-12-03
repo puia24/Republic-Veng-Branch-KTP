@@ -149,7 +149,7 @@ export const KtpDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
           newlyAdded.forEach((n) => {
             seenNoticeIds.current!.add(n.id);
             if (notifRef.current.enabled && notifRef.current.branchNews) {
-              void sendNotifRef.current('Branch News · KTP Republic Veng', n.title);
+              void sendNotifRef.current('Branch News · KṬP Republic Veng', n.title);
             }
           });
         }
@@ -199,7 +199,7 @@ export const KtpDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
               notifRef.current.groupNews &&
               (fav === 'All' || fav === normGroup)
             ) {
-              void sendNotifRef.current(`${normGroup || 'Group News'} · KTP Republic Veng`, g.title);
+              void sendNotifRef.current(`${normGroup || 'Group News'} · KṬP Republic Veng`, g.title);
             }
           });
         }
@@ -264,7 +264,7 @@ export const KtpDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
             seenProgramIds.current!.add(p.id);
             if (notifRef.current.enabled && notifRef.current.programs) {
               void sendNotifRef.current(
-                'Inkhawm Hun Ruat · KTP Republic Veng',
+                'Inkhawm Hun Ruat · KṬP Republic Veng',
                 p.title || `${p.category} · ${p.date}`
               );
             }

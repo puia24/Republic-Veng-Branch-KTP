@@ -142,11 +142,11 @@ const AppShell: React.FC = () => {
           >
             <img
               src={OFFICIAL_KTP_LOGO}
-              alt="KTP Logo"
+              alt="KṬP Logo"
               referrerPolicy="no-referrer"
               className="w-7 h-7 lg:w-8 lg:h-8 object-contain shrink-0"
             />
-            <span className="truncate">Republic Veng Branch KTP</span>
+            <span className="truncate">Republic Veng Branch KṬP</span>
           </button>
 
           {/* Zone 2: Desktop Single-Line Text Nav */}
@@ -246,7 +246,7 @@ const AppShell: React.FC = () => {
               aria-hidden="true"
               className="w-5 h-5 object-contain"
             />
-            <span>Republic Veng Branch KTP · Kristian Thalai Pawl</span>
+            <span>Republic Veng Branch KṬP · Kristian Ṭhalai Pawl</span>
           </span>
           <span>Rawngbawl tura chhandam</span>
         </div>

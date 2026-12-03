@@ -25,7 +25,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ onBack }) => {
         <header className="flex flex-col sm:flex-row sm:items-center gap-4 pb-6 border-b border-divider">
           <img
             src={OFFICIAL_KTP_LOGO}
-            alt="Official Kristian Thalai Pawl Logo"
+            alt="Official Kristian Ṭhalai Pawl Logo"
             referrerPolicy="no-referrer"
             className="w-16 h-16 object-contain shrink-0"
           />
@@ -57,7 +57,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ onBack }) => {
 
         <section className="space-y-4 pt-4 border-t border-divider text-sm sm:text-base text-ink leading-relaxed">
           <h2 className="text-lg font-bold text-accent">
-            Kohhran leh KTP:
+            Kohhran leh KṬP:
           </h2>
           <p>
             In leh mi an lo pun tâk zelah chuan, khawtlang leh Kohhran thila Mission veng leh Venghlui pan darh ngawt lova hlawm khata awm duhna rilru a lo piang tan a. Kum 1963, January Ni 26 (Republic Day) atangin Inrinni zan apiangin Pu F. Lalhulha (Pu F. Khawpuimawia pa) te inah a huhovin Pathian biak inkhawm an nei ve ta rawih a.
@@ -69,7 +69,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ onBack }) => {
             Kum 1964, January ni 26 (Pathianni) zanah Primary school sak that zawh hlim chu inkhawm nan hman tan a ni a. Venghlui Kohhran Zaipawlte thiam takin an rawn zai a ni. Tichuan, Sunday School te nei chhovin, an Kohhran chho ve ta viau a ni.
           </p>
           <p>
-            Kum 1964 April thla khan mi thahnem ngai thenkhat te inhmu khawmin KTP din dan tur an rel a. Member pawh 48 vel awm thei turah an inngai a. Tichuan, May ni 24, 1964 (Pathianni) chawhma inkhawm banah hruaitu hmasa ber thlanna hun an nei a. Chu’ng an thlan chhuahte chu heng mite hi an ni.
+            Kum 1964 April thla khan mi thahnem ngai thenkhat te inhmu khawmin KṬP din dan tur an rel a. Member pawh 48 vel awm thei turah an inngai a. Tichuan, May ni 24, 1964 (Pathianni) chawhma inkhawm banah hruaitu hmasa ber thlanna hun an nei a. Chu’ng an thlan chhuahte chu heng mite hi an ni.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
@@ -104,7 +104,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ onBack }) => {
             “Chawlhni chhunah tawngtai inkhawm neih ni ve tawh se,” tia an rel angin May 31, 1964-ah Pu T. Romana inah Tawngtai Inkhawm neih tan a ni.
           </p>
           <p>
-            Kum 1964 Bial Inkhawmpuiah khan Misson Veng Kohhran chuan Republic Veng chu Kohhran indang ni turin a dilsak tawh a. Bial Inkhawmpui chuan Presbytery-ah dilpuiin, Chhimphei Presbytery chuan an dil angin indan chu a phalsak a. Republic Veng Kohhran lo ding tur hi Mission Veng Kohhran leh Venghlui Kohhran Committee aiawh kalkhawmin a leilung put dan enin Mission Veng Kohhranin indan se thil awm tak niin an hria a. Tichuan ‘khawmpui hrang hrang a paltlang hnu, November ni 24, 1964-ah chuan Mission Veng Kohhran atangin kan Kohhran pawh a lo indang ta a ni. Mission Veng KTP ten Uain semna thleng (Tray) pahnihin indan min lawmpui a ni.
+            Kum 1964 Bial Inkhawmpuiah khan Misson Veng Kohhran chuan Republic Veng chu Kohhran indang ni turin a dilsak tawh a. Bial Inkhawmpui chuan Presbytery-ah dilpuiin, Chhimphei Presbytery chuan an dil angin indan chu a phalsak a. Republic Veng Kohhran lo ding tur hi Mission Veng Kohhran leh Venghlui Kohhran Committee aiawh kalkhawmin a leilung put dan enin Mission Veng Kohhranin indan se thil awm tak niin an hria a. Tichuan ‘khawmpui hrang hrang a paltlang hnu, November ni 24, 1964-ah chuan Mission Veng Kohhran atangin kan Kohhran pawh a lo indang ta a ni. Mission Veng KṬP ten Uain semna thleng (Tray) pahnihin indan min lawmpui a ni.
           </p>
           <p className="font-medium text-ink">
             Pathian hruainain kum 2024-ah Republic Veng Branch chuan kum 60 hmel a lo hmu a, May thla chhungin programme hrang hrang buatsaihin ruai nen ropui taka lawm a ni.

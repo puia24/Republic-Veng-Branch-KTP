@@ -25,7 +25,7 @@ const OFFICIAL_KTP_LOGO = '/assets/aistudio/KTP_LOGO_RGB_353e1be9.png';
 const SOCIAL_PLATFORMS = [
   {
     name: 'YouTube',
-    handle: 'Republic Veng Branch KTP',
+    handle: 'Republic Veng Branch KṬP',
     description: 'Sermons, special items, and branch event recordings.',
     url: 'https://www.youtube.com/channel/UCcbYffWPwUUfNcOrQHcsqAw',
     icon: Youtube,
@@ -67,13 +67,13 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             <div className="flex items-center gap-3.5">
               <img
                 src={OFFICIAL_KTP_LOGO}
-                alt="Official Kristian Thalai Pawl Logo"
+                alt="Official Kristian Ṭhalai Pawl Logo"
                 referrerPolicy="no-referrer"
                 className="w-12 h-12 sm:w-14 sm:h-14 object-contain shrink-0"
               />
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-accent-soft">
-                  Kristian Thalai Pawl · Republic Veng Branch
+                  Kristian Ṭhalai Pawl · Republic Veng Branch
                 </p>
                 <p className="text-xs text-ink-muted">
                   Rawngbawl tura chhandam
@@ -83,7 +83,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
 
             <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-ink leading-tight">
-                Republic Veng Branch KTP
+                Republic Veng Branch KṬP
               </h1>
               <span className="text-xs sm:text-sm font-bold text-accent-soft tabular-nums">
                 Branch Din Kum : 1964
@@ -382,7 +382,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
               Branch Social Platforms
             </h2>
             <p className="text-sm text-ink-muted">
-              Connect with Republic Veng Branch KTP online
+              Connect with Republic Veng Branch KṬP online
             </p>
           </div>
           <button
